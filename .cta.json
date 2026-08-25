@@ -1,0 +1,25 @@
+{
+  "projectName": "ckb",
+  "mode": "file-router",
+  "typescript": true,
+  "packageManager": "pnpm",
+  "includeExamples": true,
+  "tailwind": true,
+  "projectPreset": "default",
+  "addOnOptions": {},
+  "git": false,
+  "install": false,
+  "intent": true,
+  "routerOnly": false,
+  "version": 1,
+  "framework": "react",
+  "chosenAddOns": [
+    "eslint",
+    "cloudflare",
+    "better-auth",
+    "tanstack-query",
+    "shadcn",
+    "form",
+    "t3env"
+  ]
+}

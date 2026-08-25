@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+  lightningcss: true
+  sharp: true
+  unrs-resolver: set this to true or false
+  workerd: true
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/types@8.68.0'

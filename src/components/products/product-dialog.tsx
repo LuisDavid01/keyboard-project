@@ -1,0 +1,55 @@
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+	DialogDescription,
+} from "#/components/ui/dialog"
+import { ProductForm } from "#/components/products/product-form"
+import type { ProductRow } from "#/types/product"
+
+interface ProductDialogProps {
+	open: boolean
+	onOpenChange: (open: boolean) => void
+	mode: "create" | "edit"
+	initialData?: ProductRow
+	onSubmit: (data: {
+		nombre: string
+		descripcion: string
+		categoria: number
+		precio: string
+	}) => void
+	isPending: boolean
+}
+
+export function ProductDialog({
+	open,
+	onOpenChange,
+	mode,
+	initialData,
+	onSubmit,
+	isPending,
+}: ProductDialogProps) {
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>
+						{mode === "create" ? "Nuevo Producto" : "Editar Producto"}
+					</DialogTitle>
+					<DialogDescription>
+						{mode === "create"
+							? "Agrega un nuevo producto al catálogo."
+							: "Modifica los datos del producto."}
+					</DialogDescription>
+				</DialogHeader>
+				<ProductForm
+					initialData={initialData}
+					onSubmit={onSubmit}
+					isPending={isPending}
+					onCancel={() => onOpenChange(false)}
+				/>
+			</DialogContent>
+		</Dialog>
+	)
+}

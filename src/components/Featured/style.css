@@ -1,0 +1,151 @@
+  .featured {
+    padding: 5rem 1.5rem;
+  }
+
+  .featured-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .featured-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
+  }
+
+  .featured-title {
+    font-family: "Figtree", sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--foreground);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .view-all {
+    font-family: "Figtree", sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+  }
+
+  .view-all:hover {
+    color: color-mix(in srgb, var(--primary) 70%, white);
+  }
+
+  .products-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .product-card {
+    border-radius: 10px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+    transition: transform 0.25s, border-color 0.25s;
+  }
+
+  .product-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+
+  .product-link {
+    text-decoration: none;
+    display: block;
+  }
+
+  .product-image {
+    aspect-ratio: 4 / 3;
+    position: relative;
+    transition: transform 0.4s;
+  }
+
+  .product-card:hover .product-image {
+    transform: scale(1.03);
+  }
+
+  .product-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    font-family: "Figtree", sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.3rem 0.7rem;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--accent) 90%, transparent);
+    color: var(--background);
+  }
+
+  .badge-preorder {
+    background: color-mix(in srgb, var(--secondary) 90%, transparent);
+    color: var(--background);
+  }
+
+  .product-info {
+    padding: 1rem 1.25rem 1.25rem;
+  }
+
+  .product-name {
+    font-family: "Figtree", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--foreground);
+    margin: 0 0 0.35rem;
+  }
+
+  .product-price {
+    font-family: "Figtree", sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: color-mix(in srgb, var(--foreground) 60%, transparent);
+  }
+
+  @media (min-width: 640px) {
+    .products-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .products-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .add-to-cart-btn {
+    width: 100%;
+    font-family: "Figtree", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.75rem;
+    border: none;
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .add-to-cart-btn:hover {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .add-to-cart-btn.added {
+    background: var(--accent);
+    color: var(--background);
+  }
+

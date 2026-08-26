@@ -3,14 +3,14 @@ import { Hero } from '#/components/Hero'
 import { Newsletter } from '#/components/Newsletter'
 import { createFileRoute } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/')({ component: App })
+export const Route = createFileRoute('/_store/')({ component: App })
 
 function App() {
-  return (
-	  <main>
-	  <Hero />
-	  <Featured />
-	  <Newsletter />
-	  </main>
-     )
+	return (
+		<>
+			<Hero />
+			<Featured />
+			<Newsletter />
+		</>
+	)
 }

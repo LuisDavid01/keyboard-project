@@ -1,0 +1,180 @@
+import { useForm } from "@tanstack/react-form"
+import { Button } from "#/components/ui/button"
+import { Input } from "#/components/ui/input"
+import { Label } from "#/components/ui/label"
+import { useCategorias } from "#/hooks/use-categorias"
+import type { ProductRow } from "#/types/product"
+
+interface ProductFormProps {
+	initialData?: ProductRow
+	onSubmit: (data: {
+		nombre: string
+		descripcion: string
+		categoria: number
+		precio: string
+	}) => void
+	isPending: boolean
+	onCancel: () => void
+}
+
+export function ProductForm({
+	initialData,
+	onSubmit,
+	isPending,
+	onCancel,
+}: ProductFormProps) {
+	const { data: categorias = [] } = useCategorias()
+
+	const form = useForm({
+		defaultValues: {
+			nombre: initialData?.nombre ?? "",
+			descripcion: initialData?.descripcion ?? "",
+			categoria: initialData?.categoria ?? 0,
+			precio: initialData?.precio ?? "",
+		},
+		onSubmit: async ({ value }) => {
+			onSubmit({
+				...value,
+				precio: String(value.precio),
+			})
+		},
+	})
+
+	return (
+		<form
+			onSubmit={(e) => {
+				e.preventDefault()
+				e.stopPropagation()
+				form.handleSubmit()
+			}}
+			className="flex flex-col gap-4"
+		>
+			<form.Field
+				name="nombre"
+				validators={{
+					onChange: ({ value }) =>
+						!value.trim() ? "El nombre es requerido" : undefined,
+				}}
+			>
+				{(field) => (
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={field.name}>Nombre</Label>
+						<Input
+							id={field.name}
+							value={field.state.value}
+							onChange={(e) => field.handleChange(e.target.value)}
+							onBlur={field.handleBlur}
+							placeholder="Nombre del producto"
+						/>
+						{field.state.meta.errors.map((error) => (
+							<p key={error} className="text-xs text-destructive">
+								{error}
+							</p>
+						))}
+					</div>
+				)}
+			</form.Field>
+
+			<form.Field
+				name="descripcion"
+				validators={{
+					onChange: ({ value }) =>
+						!value.trim() ? "La descripción es requerida" : undefined,
+				}}
+			>
+				{(field) => (
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={field.name}>Descripción</Label>
+						<Input
+							id={field.name}
+							value={field.state.value}
+							onChange={(e) => field.handleChange(e.target.value)}
+							onBlur={field.handleBlur}
+							placeholder="Descripción del producto"
+						/>
+						{field.state.meta.errors.map((error) => (
+							<p key={error} className="text-xs text-destructive">
+								{error}
+							</p>
+						))}
+					</div>
+				)}
+			</form.Field>
+
+			<form.Field
+				name="categoria"
+				validators={{
+					onChange: ({ value }) =>
+						!value ? "Seleccione una categoría" : undefined,
+				}}
+			>
+				{(field) => (
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={field.name}>Categoría</Label>
+						<select
+							id={field.name}
+							value={field.state.value}
+							onChange={(e) => field.handleChange(Number(e.target.value))}
+							onBlur={field.handleBlur}
+							className="h-7 w-full rounded-md border border-input bg-input/20 px-2 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
+						>
+							<option value={0}>Seleccionar...</option>
+							{categorias.map((cat) => (
+								<option key={cat.id} value={cat.id}>
+									{cat.nombre}
+								</option>
+							))}
+						</select>
+						{field.state.meta.errors.map((error) => (
+							<p key={error} className="text-xs text-destructive">
+								{error}
+							</p>
+						))}
+					</div>
+				)}
+			</form.Field>
+
+			<form.Field
+				name="precio"
+				validators={{
+					onChange: ({ value }) => {
+						if (!value.trim()) return "El precio es requerido"
+						if (isNaN(Number(value))) return "El precio debe ser un número"
+						if (Number(value) <= 0) return "El precio debe ser mayor a 0"
+						return undefined
+					},
+				}}
+			>
+				{(field) => (
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={field.name}>Precio (S/)</Label>
+						<Input
+							id={field.name}
+							type="number"
+							step="0.01"
+							min="0"
+							value={field.state.value}
+							onChange={(e) => field.handleChange(e.target.value)}
+							onBlur={field.handleBlur}
+							placeholder="0.00"
+						/>
+						{field.state.meta.errors.map((error) => (
+							<p key={error} className="text-xs text-destructive">
+								{error}
+							</p>
+						))}
+					</div>
+				)}
+			</form.Field>
+
+			<div className="flex justify-end gap-2">
+				<Button type="button" variant="outline" onClick={onCancel}>
+					Cancelar
+				</Button>
+				<Button type="submit" disabled={isPending}>
+					{isPending ? "Guardando..." : initialData ? "Actualizar" : "Crear"}
+				</Button>
+			</div>
+		</form>
+	)
+}

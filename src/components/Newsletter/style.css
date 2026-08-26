@@ -1,0 +1,93 @@
+.newsletter {
+    padding: 4rem 1.5rem;
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+
+  .newsletter-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    align-items: center;
+    text-align: center;
+  }
+
+  .newsletter-title {
+    font-family: "Figtree", sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--foreground);
+    margin: 0 0 0.5rem;
+  }
+
+  .newsletter-desc {
+    font-family: "Figtree", sans-serif;
+    font-size: 0.95rem;
+    color: color-mix(in srgb, var(--foreground) 60%, transparent);
+    margin: 0;
+    max-width: 400px;
+    line-height: 1.5;
+  }
+
+  .newsletter-form {
+    display: flex;
+    gap: 0;
+    width: 100%;
+    max-width: 460px;
+  }
+
+  .newsletter-input {
+    flex: 1;
+    font-family: "Figtree", sans-serif;
+    font-size: 0.9rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+    border-right: none;
+    border-radius: 6px 0 0 6px;
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    color: var(--foreground);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .newsletter-input::placeholder {
+    color: color-mix(in srgb, var(--foreground) 35%, transparent);
+  }
+
+  .newsletter-input:focus {
+    border-color: var(--primary);
+  }
+
+  .newsletter-btn {
+    font-family: "Figtree", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.85rem 1.5rem;
+    border: none;
+    border-radius: 0 6px 6px 0;
+    background: var(--primary);
+    color: #ffffff;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+
+  .newsletter-btn:hover {
+    background: color-mix(in srgb, var(--primary) 80%, white);
+  }
+
+  @media (min-width: 768px) {
+    .newsletter-inner {
+      flex-direction: row;
+      justify-content: space-between;
+      text-align: left;
+    }
+
+    .newsletter-text {
+      flex-shrink: 0;
+    }
+  }
+

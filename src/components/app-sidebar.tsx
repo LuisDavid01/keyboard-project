@@ -55,6 +55,14 @@ const data = {
 			),
 			items: [
 				{
+					title: "Todas",
+					url: "/panel/orders",
+				},
+				{
+					title: "Crear orden",
+					url: "/panel/orders/new",
+				},
+				{
 					title: "Pendientes",
 					url: "/panel/orders",
 				},
@@ -65,6 +73,20 @@ const data = {
 				{
 					title: "Completadas",
 					url: "/panel/orders",
+				},
+			],
+		},
+		{
+			title: "Proveedores",
+			url: "/panel/proveedores",
+			icon: (
+				<IconRobot
+				/>
+			),
+			items: [
+				{
+					title: "Todos",
+					url: "/panel/proveedores",
 				},
 			],
 		},

@@ -1,0 +1,1 @@
+ALTER TABLE "productos" ADD COLUMN "peso_estimado" integer DEFAULT 0 NOT NULL;

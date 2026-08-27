@@ -22,6 +22,7 @@ export const getProductos = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
+				tipoProducto: productos.tipoProducto,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
 				categoriaNombre: categorias.nombre,
@@ -72,6 +73,7 @@ export const getProductoById = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
+				tipoProducto: productos.tipoProducto,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
 				categoriaNombre: categorias.nombre,
@@ -102,6 +104,7 @@ export const createProducto = createServerFn({ method: "POST" })
 			destacado: boolean
 			categoria: number
 			precio: string
+			tipoProducto: number
 			imagenes: string[]
 		}) => data,
 	)
@@ -131,6 +134,7 @@ export const updateProducto = createServerFn({ method: "POST" })
 			destacado?: boolean
 			categoria?: number
 			precio?: string
+			tipoProducto?: number
 			imagenes?: { id?: number; imagen: string }[]
 		}) => data,
 	)
@@ -233,6 +237,7 @@ export const getProductosPaginados = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
+				tipoProducto: productos.tipoProducto,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
 				categoriaNombre: categorias.nombre,

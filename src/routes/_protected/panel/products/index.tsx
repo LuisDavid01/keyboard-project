@@ -13,6 +13,7 @@ import {
 import { ProductTable } from "#/components/products/product-table"
 import { ProductDialog } from "#/components/products/product-dialog"
 import type { ProductRow } from "#/types/product"
+import type { ProductoTipoId } from "#/constants/product-tipos"
 
 export const Route = createFileRoute("/_protected/panel/products/")({
 	component: RouteComponent,
@@ -56,7 +57,7 @@ function RouteComponent() {
 
 	// When the full product data arrives, open the dialog
 	if (dialogMode === "edit" && editingId && editingProduct && !dialogOpen) {
-		setSelectedProduct(editingProduct)
+		setSelectedProduct(editingProduct as unknown as ProductRow)
 		setDialogOpen(true)
 		setEditingId(null)
 	}
@@ -78,6 +79,7 @@ function RouteComponent() {
 		destacado: boolean
 		categoria: number
 		precio: string
+		tipoProducto: ProductoTipoId
 		imagenes: { id?: number; imagen: string }[]
 	}) => {
 		if (dialogMode === "create") {
@@ -154,7 +156,7 @@ function RouteComponent() {
 
 			{!isLoading && !isError && productos.length > 0 && (
 				<ProductTable
-					products={productos}
+					products={productos as unknown as ProductRow[]}
 					onEdit={handleEdit}
 					onDelete={handleDelete}
 					isDeleting={deleteMutation.isPending}

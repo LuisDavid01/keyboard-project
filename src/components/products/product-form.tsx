@@ -6,6 +6,8 @@ import { Label } from "#/components/ui/label"
 import { useCategorias } from "#/hooks/use-categorias"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 import type { ProductRow } from "#/types/product"
+import { PRODUCT_TIPO_OPTIONS } from "#/constants/product-tipos"
+import type { ProductoTipoId } from "#/constants/product-tipos"
 
 interface ImageEntry {
 	id?: number
@@ -20,6 +22,7 @@ interface ImageEntry {
 		destacado: boolean
 		categoria: number
 		precio: string
+		tipoProducto: ProductoTipoId
 		imagenes: { id?: number; imagen: string }[]
 	}) => void
 	isPending: boolean
@@ -65,6 +68,7 @@ export function ProductForm({
 			destacado: initialData?.destacado ?? false,
 			categoria: initialData?.categoria ?? 0,
 			precio: initialData?.precio ?? "",
+			tipoProducto: (initialData?.tipoProducto ?? 1) as ProductoTipoId,
 		},
 		onSubmit: async ({ value }) => {
 			const imagenesFiltradas = imagenes
@@ -160,6 +164,40 @@ export function ProductForm({
 							{categorias.map((cat) => (
 								<option key={cat.id} value={cat.id}>
 									{cat.nombre}
+								</option>
+							))}
+						</select>
+						{field.state.meta.errors.map((error) => (
+							<p key={error} className="text-xs text-destructive">
+								{error}
+							</p>
+						))}
+					</div>
+				)}
+			</form.Field>
+
+			<form.Field
+				name="tipoProducto"
+				validators={{
+					onChange: ({ value }) =>
+						!value ? "Seleccione un tipo" : undefined,
+				}}
+			>
+				{(field) => (
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={field.name}>Tipo</Label>
+						<select
+							id={field.name}
+							value={field.state.value}
+							onChange={(e) =>
+								field.handleChange(Number(e.target.value) as ProductoTipoId)
+							}
+							onBlur={field.handleBlur}
+							className="h-7 w-full rounded-md border border-input bg-input/20 px-2 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
+						>
+							{PRODUCT_TIPO_OPTIONS.map((opt) => (
+								<option key={opt.value} value={opt.value}>
+									{opt.label}
 								</option>
 							))}
 						</select>

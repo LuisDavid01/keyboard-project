@@ -7,6 +7,7 @@ import {
 } from "#/components/ui/dialog"
 import { ProductForm } from "#/components/products/product-form"
 import type { ProductRow } from "#/types/product"
+import type { ProductoTipoId } from "#/constants/product-tipos"
 
 interface ProductDialogProps {
 	open: boolean
@@ -19,6 +20,7 @@ interface ProductDialogProps {
 		destacado: boolean
 		categoria: number
 		precio: string
+		tipoProducto: ProductoTipoId
 		imagenes: { id?: number; imagen: string }[]
 	}) => void
 	isPending: boolean

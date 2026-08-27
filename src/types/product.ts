@@ -12,6 +12,8 @@ export interface ProductImage {
 	imagen: string
 }
 
+import type { ProductoTipoId } from "#/constants/product-tipos"
+
 export interface ProductRow {
 	id: number
 	nombre: string
@@ -19,6 +21,7 @@ export interface ProductRow {
 	destacado: boolean
 	categoria: number
 	precio: string
+	tipoProducto: ProductoTipoId
 	createdAt: Date
 	updatedAt: Date
 	categoriaNombre: string
@@ -31,6 +34,7 @@ export interface CreateProductInput {
 	destacado: boolean
 	categoria: number
 	precio: string
+	tipoProducto: ProductoTipoId
 	imagenes: string[]
 }
 
@@ -41,5 +45,6 @@ export interface UpdateProductInput {
 	destacado?: boolean
 	categoria?: number
 	precio?: string
+	tipoProducto?: ProductoTipoId
 	imagenes?: { id?: number; imagen: string }[]
 }

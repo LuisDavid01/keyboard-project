@@ -1,0 +1,5 @@
+ALTER TABLE "pedidos" ADD COLUMN "estado" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "pedidoProductos" DROP CONSTRAINT "pedidoProductos_pedido_id_pedidos_id_fkey", ADD CONSTRAINT "pedidoProductos_pedido_id_pedidos_id_fkey" FOREIGN KEY ("pedido_id") REFERENCES "pedidos"("id");--> statement-breakpoint
+ALTER TABLE "pedidoProductos" DROP CONSTRAINT "pedidoProductos_producto_id_productos_id_fkey", ADD CONSTRAINT "pedidoProductos_producto_id_productos_id_fkey" FOREIGN KEY ("producto_id") REFERENCES "productos"("id");--> statement-breakpoint
+ALTER TABLE "pedidoUpdates" DROP CONSTRAINT "pedidoUpdates_pedido_id_pedidos_id_fkey", ADD CONSTRAINT "pedidoUpdates_pedido_id_pedidos_id_fkey" FOREIGN KEY ("pedido_id") REFERENCES "pedidos"("id");--> statement-breakpoint
+ALTER TABLE "pedidos" DROP CONSTRAINT "pedidos_proveedor_id_proveedores_envios_id_fkey", ADD CONSTRAINT "pedidos_proveedor_id_proveedores_envios_id_fkey" FOREIGN KEY ("proveedor_id") REFERENCES "proveedores_envios"("id");

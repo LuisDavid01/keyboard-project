@@ -1,128 +1,128 @@
 import { defineRelations } from "drizzle-orm";
 import {
-  pgTable,
-  text,
-  timestamp,
-  boolean,
-  index,
-  uniqueIndex,
-  integer,
-  numeric,
+	pgTable,
+	text,
+	timestamp,
+	boolean,
+	index,
+	uniqueIndex,
+	integer,
+	numeric,
 } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").default(false).notNull(),
-  image: text("image"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at")
-    .defaultNow()
-    .$onUpdate(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  role: text("role"),
-  banned: boolean("banned").default(false),
-  banReason: text("ban_reason"),
-  banExpires: timestamp("ban_expires"),
+	id: text("id").primaryKey(),
+	name: text("name").notNull(),
+	email: text("email").notNull().unique(),
+	emailVerified: boolean("email_verified").default(false).notNull(),
+	image: text("image"),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+	updatedAt: timestamp("updated_at")
+		.defaultNow()
+		.$onUpdate(() => /* @__PURE__ */ new Date())
+		.notNull(),
+	role: text("role"),
+	banned: boolean("banned").default(false),
+	banReason: text("ban_reason"),
+	banExpires: timestamp("ban_expires"),
 });
 
 export const session = pgTable(
-  "session",
-  {
-    id: text("id").primaryKey(),
-    expiresAt: timestamp("expires_at").notNull(),
-    token: text("token").notNull().unique(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .$onUpdate(() => /* @__PURE__ */ new Date())
-      .notNull(),
-    ipAddress: text("ip_address"),
-    userAgent: text("user_agent"),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    impersonatedBy: text("impersonated_by"),
-  },
-  (table) => [index("session_userId_idx").on(table.userId)],
+	"session",
+	{
+		id: text("id").primaryKey(),
+		expiresAt: timestamp("expires_at").notNull(),
+		token: text("token").notNull().unique(),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		updatedAt: timestamp("updated_at")
+			.$onUpdate(() => /* @__PURE__ */ new Date())
+			.notNull(),
+		ipAddress: text("ip_address"),
+		userAgent: text("user_agent"),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		impersonatedBy: text("impersonated_by"),
+	},
+	(table) => [index("session_userId_idx").on(table.userId)],
 );
 
 export const account = pgTable(
-  "account",
-  {
-    id: text("id").primaryKey(),
-    issuer: text("issuer").notNull(),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at"),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-    scope: text("scope"),
-    password: text("password"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .$onUpdate(() => /* @__PURE__ */ new Date())
-      .notNull(),
-  },
-  (table) => [
-    uniqueIndex("account_issuer_accountId_uidx").on(
-      table.issuer,
-      table.accountId,
-    ),
-    index("account_userId_idx").on(table.userId),
-  ],
+	"account",
+	{
+		id: text("id").primaryKey(),
+		issuer: text("issuer").notNull(),
+		accountId: text("account_id").notNull(),
+		providerId: text("provider_id").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		accessToken: text("access_token"),
+		refreshToken: text("refresh_token"),
+		idToken: text("id_token"),
+		accessTokenExpiresAt: timestamp("access_token_expires_at"),
+		refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+		scope: text("scope"),
+		password: text("password"),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		updatedAt: timestamp("updated_at")
+			.$onUpdate(() => /* @__PURE__ */ new Date())
+			.notNull(),
+	},
+	(table) => [
+		uniqueIndex("account_issuer_accountId_uidx").on(
+			table.issuer,
+			table.accountId,
+		),
+		index("account_userId_idx").on(table.userId),
+	],
 );
 
 export const verification = pgTable(
-  "verification",
-  {
-    id: text("id").primaryKey(),
-    identifier: text("identifier").notNull(),
-    value: text("value").notNull(),
-    expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => /* @__PURE__ */ new Date())
-      .notNull(),
-  },
-  (table) => [index("verification_identifier_idx").on(table.identifier)],
+	"verification",
+	{
+		id: text("id").primaryKey(),
+		identifier: text("identifier").notNull(),
+		value: text("value").notNull(),
+		expiresAt: timestamp("expires_at").notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		updatedAt: timestamp("updated_at")
+			.defaultNow()
+			.$onUpdate(() => /* @__PURE__ */ new Date())
+			.notNull(),
+	},
+	(table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
 export const userRelations = defineRelations({ user, session, account }, (r) => ({
-  user: {
-    sessions: r.many.session({
-      from: r.user.id,
-      to: r.session.userId,
-    }),
-    accounts: r.many.account({
-      from: r.user.id,
-      to: r.account.userId,
-    }),
-  },
+	user: {
+		sessions: r.many.session({
+			from: r.user.id,
+			to: r.session.userId,
+		}),
+		accounts: r.many.account({
+			from: r.user.id,
+			to: r.account.userId,
+		}),
+	},
 }));
 
 export const sessionRelations = defineRelations({ session, user }, (r) => ({
-  session: {
-    user: r.one.user({
-      from: r.session.userId,
-      to: r.user.id,
-    }),
-  },
+	session: {
+		user: r.one.user({
+			from: r.session.userId,
+			to: r.user.id,
+		}),
+	},
 }));
 
 export const accountRelations = defineRelations({ account, user }, (r) => ({
-  account: {
-    user: r.one.user({
-      from: r.account.userId,
-      to: r.user.id,
-    }),
-  },
+	account: {
+		user: r.one.user({
+			from: r.account.userId,
+			to: r.user.id,
+		}),
+	},
 }));
 
 
@@ -138,6 +138,18 @@ export const categorias = pgTable("categorias", {
 		.$onUpdate(() => /* @__PURE__ */ new Date())
 		.notNull(),
 });
+
+export const subcategorias = pgTable("subcategorias", {
+	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+	nombre: text("nombre").notNull(),
+	activo: boolean("activo").default(true).notNull(),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+	updatedAt: timestamp("updated_at")
+		.defaultNow()
+		.$onUpdate(() => /* @__PURE__ */ new Date())
+		.notNull(),
+});
+
 
 export const productoTipos = pgTable("producto_tipos", {
 	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
@@ -156,10 +168,12 @@ export const productos = pgTable("productos", {
 	descripcion: text("descripcion").notNull(),
 	destacado: boolean("destacado").default(false).notNull(),
 	categoria: integer("categoria").notNull()
-	.references(() => categorias.id, { onDelete: "cascade" }),
-	precio: numeric("precio", {precision: 10, scale: 2}).notNull(),
+		.references(() => categorias.id, { onDelete: "cascade" }),
+	precio: numeric("precio", { precision: 10, scale: 2 }).notNull(),
+	pesoEstimado: integer("peso_estimado").notNull().default(0),
 	tipoProducto: integer("tipo_producto").notNull().default(1)
-	.references(() => productoTipos.id, { onDelete: "cascade" }),
+		.references(() => productoTipos.id, { onDelete: "cascade" }),
+	activo: boolean("activo").default(true).notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()
@@ -170,7 +184,7 @@ export const productos = pgTable("productos", {
 export const imgProductos = pgTable("imgProductos", {
 	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
 	productoId: integer("producto_id").notNull()
-	.references(() => productos.id, { onDelete: "cascade" }),
+		.references(() => productos.id, { onDelete: "cascade" }),
 	imagen: text("imagen").notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
@@ -197,14 +211,14 @@ export const productosRelations = defineRelations({ productos, imgProductos, cat
 	},
 }));
 
-export const pedidos = pgTable("pedidos", {
-	id: text("id").primaryKey(),
-	contacto: text("contact").notNull(),
-	direccion: text("direccion").notNull(),
-	telefono: text("telefono").notNull(),
-	envio: text("envio").notNull(),
-	methodo: text("methodo").notNull(),
-	subtotal: numeric("subtotal", {precision: 10, scale: 2}).notNull(),
+export const proveedoresEnvios = pgTable("proveedores_envios", {
+	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+	nombre: text("nombre").notNull(),
+	descripcion: text("descripcion").notNull(),
+	precioPorPeso: numeric("precio_por_peso", { precision: 10, scale: 2 }).notNull(),
+	// este precio se usa para envio locales
+	precioFijo: numeric("precio_fijo", { precision: 10, scale: 2 }).notNull().default('0'),
+	enviaLocal: boolean("envia_local").notNull().default(false),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()
@@ -212,12 +226,32 @@ export const pedidos = pgTable("pedidos", {
 		.notNull(),
 });
 
+export const pedidos = pgTable("pedidos", {
+	id: text("id").primaryKey(),
+	estado: integer("estado").notNull().default(1),
+	activo: boolean("activo").default(true).notNull(),
+	contacto: text("contact").notNull(),
+	direccion: text("direccion").notNull(),
+	telefono: text("telefono").notNull(),
+	envio: text("envio").notNull().default('local'),
+	methodo: text("methodo").notNull().default('simpe'),
+	subtotal: numeric("subtotal", { precision: 10, scale: 2 }).notNull(),
+	total: numeric("total", { precision: 10, scale: 2 }).notNull(),
+	proveedorId: integer("proveedor_id").notNull()
+		.references(() => proveedoresEnvios.id),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+	updatedAt: timestamp("updated_at")
+		.defaultNow()
+		.$onUpdate(() => /* @__PURE__ */ new Date())
+		.notNull(),
+}, (t) => [index("pedidos_proveedor_id_idx").on(t.proveedorId), index("pedidos_contacto_idx").on(t.contacto)]);
+
 export const pedidoProductos = pgTable("pedidoProductos", {
 	id: text("id").primaryKey(),
 	pedidoId: text("pedido_id").notNull()
-	.references(() => pedidos.id, { onDelete: "cascade" }),
+		.references(() => pedidos.id),
 	productoId: integer("producto_id").notNull()
-	.references(() => productos.id, { onDelete: "cascade" }),
+		.references(() => productos.id),
 	cantidad: integer("cantidad").notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
@@ -229,7 +263,7 @@ export const pedidoProductos = pgTable("pedidoProductos", {
 export const pedidoUpdates = pgTable("pedidoUpdates", {
 	id: text("id").primaryKey(),
 	pedidoId: text("pedido_id").notNull()
-	.references(() => pedidos.id, { onDelete: "cascade" }),
+		.references(() => pedidos.id),
 	descripcion: text("descripcion").notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
@@ -238,7 +272,7 @@ export const pedidoUpdates = pgTable("pedidoUpdates", {
 		.notNull(),
 }, (t) => [index("pedidoUpdates_pedidoId_idx").on(t.pedidoId)]);
 
-export const pedidosRelations = defineRelations({ pedidos, pedidoProductos, pedidoUpdates }, (r) => ({
+export const pedidosRelations = defineRelations({ pedidos, pedidoProductos, pedidoUpdates, proveedoresEnvios }, (r) => ({
 	pedidos: {
 		pedidoProductos: r.many.pedidoProductos({
 			from: r.pedidos.id,
@@ -247,6 +281,10 @@ export const pedidosRelations = defineRelations({ pedidos, pedidoProductos, pedi
 		pedidoUpdates: r.many.pedidoUpdates({
 			from: r.pedidos.id,
 			to: r.pedidoUpdates.pedidoId,
+		}),
+		proveedor: r.one.proveedoresEnvios({
+			from: r.pedidos.proveedorId,
+			to: r.proveedoresEnvios.id,
 		}),
 	},
 }));

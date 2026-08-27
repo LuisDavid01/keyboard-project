@@ -1,6 +1,7 @@
 import type { ProductRow } from "#/types/product"
 import { Button } from "#/components/ui/button"
 import { IconPencil, IconTrash } from "@tabler/icons-react"
+import { PRODUCT_TIPOS } from "#/constants/product-tipos"
 
 interface ProductTableProps {
 	products: ProductRow[]
@@ -35,6 +36,9 @@ export function ProductTable({
 						<th className="h-9 px-3 text-center align-middle font-medium text-muted-foreground">
 							Destacado
 						</th>
+						<th className="h-9 px-3 text-left align-middle font-medium text-muted-foreground">
+							Tipo
+						</th>
 						<th className="h-9 px-3 text-right align-middle font-medium text-muted-foreground">
 							Precio
 						</th>
@@ -65,6 +69,11 @@ export function ProductTable({
 										Destacado
 									</span>
 								)}
+							</td>
+							<td className="p-3 align-middle">
+								<span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[0.65rem] font-medium">
+									{PRODUCT_TIPOS[prod.tipoProducto as keyof typeof PRODUCT_TIPOS] ?? prod.tipoProducto}
+								</span>
 							</td>
 							<td className="p-3 align-middle text-right font-medium">
 								S/. {Number(prod.precio).toFixed(2)}

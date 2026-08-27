@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { useCart } from '#/context/cart-context'
 import { QuantitySelector } from '#/components/quantity-selector'
 import { Card, CardContent } from '#/components/ui/card'
 import { Button } from '#/components/ui/button'
 import { Separator } from '#/components/ui/separator'
 import { IconTrash } from '@tabler/icons-react'
+import { useProductos } from '#/hooks/use-productos'
 
 export const Route = createFileRoute('/_store/cart')({
 	component: CartPage,
@@ -16,6 +18,51 @@ function formatCrc(value: number) {
 
 function CartPage() {
 	const { items, subtotal, iva, total, updateQuantity, removeItem } = useCart()
+	const { data: productos = [] } = useProductos()
+
+	// Sincronizar carrito con stock real (solo Disponible tipo 2) y clamp si excede
+	useEffect(() => {
+		if (!productos.length || items.length === 0) return
+		for (const item of items) {
+			const prod = productos.find((p) => String(p.id) === item.id)
+			if (!prod) continue
+			const serverTipo = Number(prod.tipoProducto)
+			const serverCantidad = prod.cantidad != null ? Number(prod.cantidad) : null
+			// Si el item en carrito no tiene stock info o desactualizada, corregir clamp
+			const storedCantidad = item.cantidad != null ? Number(item.cantidad) : null
+			const needsSync = serverTipo === 2 && serverCantidad != null
+			if (needsSync) {
+				// actualizar cantidad/tipo si desactualizados (usar updateQuantity indirectamente no actualiza metadata, así que solo clamp quantity)
+				if (item.quantity > serverCantidad) {
+					updateQuantity(item.id, serverCantidad)
+				}
+				// si storedCantidad difiere de server, actualizar metadata silenciosamente vía addItem hack? 
+				// Por ahora, si difiere, forzamos ajuste de metadata manteniendo quantity
+				if (storedCantidad !== serverCantidad || Number(item.tipoProducto) !== serverTipo) {
+					// mutar item en localStorage para futuras cargas: lo haremos via efecto en cart-context no necesario aquí
+					// Sin embargo, asegurar que QuantitySelector max use valor correcto: forzamos update si quantity está al límite
+					if (item.cantidad !== serverCantidad || item.tipoProducto !== serverTipo) {
+						// Persistir corrección: remover y re-agregar con metadata correcta manteniendo quantity
+						const currentQty = item.quantity
+						// Evitar loop infinito: solo si realmente difiere y quantity dentro del límite
+						if (currentQty <= serverCantidad) {
+							// Actualizar directamente el localStorage entry para no re-trigger innecesario
+							try {
+								const raw = localStorage.getItem('ckb-cart')
+								if (raw) {
+									const parsed = JSON.parse(raw)
+									parsed.items = parsed.items.map((it: typeof item) =>
+										it.id === item.id ? { ...it, cantidad: serverCantidad, tipoProducto: serverTipo } : it
+									)
+									localStorage.setItem('ckb-cart', JSON.stringify(parsed))
+								}
+							} catch {}
+						}
+					}
+				}
+			}
+		}
+	}, [productos, items, updateQuantity])
 
 	if (items.length === 0) {
 		return (
@@ -60,6 +107,9 @@ function CartPage() {
 											<p className="text-xs text-muted-foreground mt-0.5">
 												{formatCrc(item.price)} c/u
 											</p>
+											{item.tipoProducto === 2 && item.cantidad != null && (
+												<p className="text-xs text-muted-foreground">Stock: {item.cantidad} unidades</p>
+											)}
 										</div>
 										<p className="text-sm font-semibold shrink-0">
 											{formatCrc(item.price * item.quantity)}
@@ -67,11 +117,24 @@ function CartPage() {
 									</div>
 
 									<div className="flex items-center justify-between mt-2">
-										<QuantitySelector
-											value={item.quantity}
-											onChange={(qty) => updateQuantity(item.id, qty)}
-											min={1}
-										/>
+										{(() => {
+											const prod = productos.find((p) => String(p.id) === item.id)
+											const serverLimit = prod && Number(prod.tipoProducto) === 2 && prod.cantidad != null ? Number(prod.cantidad) : null
+											const storedLimit = Number(item.tipoProducto) === 2 && item.cantidad != null ? Number(item.cantidad) : null
+											const max = serverLimit ?? storedLimit ?? 99
+											return (
+												<QuantitySelector
+													value={item.quantity}
+													onChange={(qty) => {
+														// clamp adicional antes de delegar a context
+														const clamped = Math.min(qty, max)
+														updateQuantity(item.id, clamped)
+													}}
+													min={1}
+													max={max}
+												/>
+											)
+										})()}
 										<button
 											type="button"
 											onClick={() => removeItem(item.id)}

@@ -17,7 +17,8 @@ export interface PedidoRow {
 	contacto: string
 	direccion: string
 	telefono: string
-	envio: string
+	provincia: string
+	canton: string
 	methodo: string
 	subtotal: string
 	total: string
@@ -35,6 +36,8 @@ export interface CreatePedidoInput {
 	contacto: string
 	direccion: string
 	telefono: string
+	provincia: string
+	canton: string
 	proveedorId: number
 	productos: { productoId: number; cantidad: number }[]
 }
@@ -44,5 +47,7 @@ export interface UpdatePedidoInput {
 	contacto?: string
 	direccion?: string
 	telefono?: string
+	provincia?: string
+	canton?: string
 	estado?: PedidoEstado
 }

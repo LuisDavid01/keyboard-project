@@ -169,6 +169,7 @@ export const productos = pgTable("productos", {
 	destacado: boolean("destacado").default(false).notNull(),
 	categoria: integer("categoria").notNull()
 		.references(() => categorias.id, { onDelete: "cascade" }),
+	cantidad: integer("cantidad"),
 	precio: numeric("precio", { precision: 10, scale: 2 }).notNull(),
 	pesoEstimado: integer("peso_estimado").notNull().default(0),
 	tipoProducto: integer("tipo_producto").notNull().default(1)
@@ -233,8 +234,9 @@ export const pedidos = pgTable("pedidos", {
 	contacto: text("contact").notNull(),
 	direccion: text("direccion").notNull(),
 	telefono: text("telefono").notNull(),
-	envio: text("envio").notNull().default('local'),
 	methodo: text("methodo").notNull().default('simpe'),
+	provincia: text("provincia").notNull().default('San Jose'),
+	canton: text("canton").notNull().default('San Jose'),
 	subtotal: numeric("subtotal", { precision: 10, scale: 2 }).notNull(),
 	total: numeric("total", { precision: 10, scale: 2 }).notNull(),
 	proveedorId: integer("proveedor_id").notNull()

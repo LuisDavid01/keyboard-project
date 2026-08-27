@@ -22,6 +22,7 @@ export const getProductos = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
+				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
@@ -73,6 +74,7 @@ export const getProductoById = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
+				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
@@ -104,12 +106,23 @@ export const createProducto = createServerFn({ method: "POST" })
 			destacado: boolean
 			categoria: number
 			precio: string
+			cantidad?: number | null
 			tipoProducto: number
 			imagenes: string[]
 		}) => data,
 	)
 	.handler(async ({ data }) => {
-		const { imagenes, ...producto } = data
+		const { imagenes, ...rest } = data
+		// Para Group Buy (1) y Pre-orden (3) cantidad es null; para Disponible (2) es requerida
+		const producto: typeof productos.$inferInsert = {
+			...rest,
+			cantidad: [1, 3].includes(rest.tipoProducto) ? null : (rest.cantidad ?? null),
+		}
+		if (producto.tipoProducto === 2) {
+			if (producto.cantidad == null || !Number.isInteger(producto.cantidad) || producto.cantidad < 0) {
+				throw new Error("Cantidad requerida y debe ser entero >= 0 para productos Disponibles")
+			}
+		}
 		const [row] = await db.insert(productos).values(producto).returning()
 
 		const linksValidos = imagenes.filter((img) => img.trim() !== "")
@@ -134,12 +147,25 @@ export const updateProducto = createServerFn({ method: "POST" })
 			destacado?: boolean
 			categoria?: number
 			precio?: string
+			cantidad?: number | null
 			tipoProducto?: number
 			imagenes?: { id?: number; imagen: string }[]
 		}) => data,
 	)
 	.handler(async ({ data }) => {
 		const { id, imagenes, ...fields } = data
+		// Normalizar cantidad según tipoProducto si viene cantidad
+		if (fields.tipoProducto !== undefined && [1, 3].includes(fields.tipoProducto)) {
+			// Si cambia a Group Buy / Pre-orden, limpiar stock
+			;(fields as Record<string, unknown>).cantidad = null
+		} else if (fields.cantidad !== undefined && fields.tipoProducto === 2) {
+			if (fields.cantidad == null || !Number.isInteger(fields.cantidad) || fields.cantidad < 0) {
+				throw new Error("Cantidad requerida y debe ser entero >= 0 para productos Disponibles")
+			}
+		} else if (fields.cantidad !== undefined && fields.tipoProducto !== undefined && fields.tipoProducto !== 2) {
+			// Si tipo no es disponible y se envía cantidad, forzar null para 1/3 o permitir 0 para 4
+			if ([1, 3].includes(fields.tipoProducto)) (fields as Record<string, unknown>).cantidad = null
+		}
 		const [row] = await db
 			.update(productos)
 			.set(fields)
@@ -237,6 +263,7 @@ export const getProductosPaginados = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
+				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,

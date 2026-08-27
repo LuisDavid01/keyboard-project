@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { Button } from "#/components/ui/button"
 import { Input } from "#/components/ui/input"
@@ -10,6 +10,7 @@ import { useCreatePedido } from "#/hooks/use-pedidos"
 import { useCategorias } from "#/hooks/use-categorias"
 import { ProductPagination } from "#/components/store/product-pagination"
 import { PRODUCT_TIPOS } from "#/constants/product-tipos"
+import { PROVINCIAS, CANTONES_BY_PROVINCIA, type Provincia } from "#/constants/provincias"
 import { IconPlus, IconTrash, IconMinus } from "@tabler/icons-react"
 
 export const Route = createFileRoute("/_protected/panel/orders/new")({
@@ -32,7 +33,17 @@ function RouteComponent() {
 	const [contacto, setContacto] = useState("")
 	const [direccion, setDireccion] = useState("")
 	const [telefono, setTelefono] = useState("")
+	const [provincia, setProvincia] = useState<Provincia>("San Jose")
+	const [canton, setCanton] = useState<string>("San Jose")
 	const [proveedorId, setProveedorId] = useState<number>(0)
+
+	useEffect(() => {
+		const cantones = CANTONES_BY_PROVINCIA[provincia]
+		if (!cantones.includes(canton)) {
+			setCanton(cantones[0] ?? "")
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [provincia])
 
 	const [search, setSearch] = useState("")
 	const [categoriaId, setCategoriaId] = useState<number | undefined>(undefined)
@@ -91,6 +102,10 @@ function RouteComponent() {
 			toast.error("Completa contacto, dirección y teléfono")
 			return
 		}
+		if (!provincia.trim() || !canton.trim()) {
+			toast.error("Selecciona provincia y cantón")
+			return
+		}
 		if (!proveedorId) {
 			toast.error("Selecciona un proveedor")
 			return
@@ -106,6 +121,8 @@ function RouteComponent() {
 					contacto: contacto.trim(),
 					direccion: direccion.trim(),
 					telefono: telefono.trim(),
+					provincia: provincia.trim(),
+					canton: canton.trim(),
 					proveedorId,
 					productos: orderItems.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
 				},
@@ -139,6 +156,39 @@ function RouteComponent() {
 						<div className="flex flex-col gap-1.5">
 							<Label htmlFor="telefono">Teléfono</Label>
 							<Input id="telefono" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="Teléfono" />
+						</div>
+						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+							<div className="flex flex-col gap-1.5">
+								<Label htmlFor="provincia">Provincia *</Label>
+								<select
+									id="provincia"
+									value={provincia}
+									onChange={(e) => setProvincia(e.target.value as Provincia)}
+									className="h-7 w-full rounded-md border border-input bg-input/20 px-2 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
+								>
+									{PROVINCIAS.map((prov) => (
+										<option key={prov} value={prov}>
+											{prov}
+										</option>
+									))}
+								</select>
+							</div>
+							<div className="flex flex-col gap-1.5">
+								<Label htmlFor="canton">Cantón *</Label>
+								<select
+									id="canton"
+									value={canton}
+									onChange={(e) => setCanton(e.target.value)}
+									className="h-7 w-full rounded-md border border-input bg-input/20 px-2 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
+								>
+									{(CANTONES_BY_PROVINCIA[provincia] ?? []).map((c) => (
+										<option key={c} value={c}>
+											{c}
+										</option>
+									))}
+								</select>
+								<p className="text-xs text-muted-foreground">Solo cantones de {provincia}</p>
+							</div>
 						</div>
 						<div className="flex flex-col gap-1.5">
 							<Label htmlFor="proveedor">Proveedor</Label>

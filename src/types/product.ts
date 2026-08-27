@@ -5,6 +5,8 @@ export interface Product {
 	status: string
 	image: string
 	slug: string
+	cantidad?: number | null
+	tipoProducto?: ProductoTipoId
 }
 
 export interface ProductImage {
@@ -21,6 +23,7 @@ export interface ProductRow {
 	destacado: boolean
 	categoria: number
 	precio: string
+	cantidad: number | null
 	tipoProducto: ProductoTipoId
 	createdAt: Date
 	updatedAt: Date
@@ -34,6 +37,7 @@ export interface CreateProductInput {
 	destacado: boolean
 	categoria: number
 	precio: string
+	cantidad?: number | null
 	tipoProducto: ProductoTipoId
 	imagenes: string[]
 }
@@ -45,6 +49,7 @@ export interface UpdateProductInput {
 	destacado?: boolean
 	categoria?: number
 	precio?: string
+	cantidad?: number | null
 	tipoProducto?: ProductoTipoId
 	imagenes?: { id?: number; imagen: string }[]
 }

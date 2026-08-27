@@ -1,5 +1,6 @@
 import { createContext, useContext, useReducer, useEffect } from 'react'
 import type { ReactNode } from 'react'
+import { toast } from 'sonner'
 import type { Product } from '#/types/product'
 
 export interface CartItem extends Product {
@@ -38,7 +39,15 @@ function loadCart(): CartState {
 		const raw = localStorage.getItem(CART_STORAGE_KEY)
 		if (!raw) return { items: [] }
 		const parsed = JSON.parse(raw) as CartState
-		if (Array.isArray(parsed.items)) return parsed
+		if (Array.isArray(parsed.items)) {
+			// normalizar cantidad/tipoProducto a number si vienen como string
+			const normalized = parsed.items.map((it) => ({
+				...it,
+				cantidad: it.cantidad != null ? Number(it.cantidad) : it.cantidad,
+				tipoProducto: it.tipoProducto != null ? Number(it.tipoProducto) : it.tipoProducto,
+			})) as CartItem[]
+			return { items: normalized }
+		}
 		return { items: [] }
 	} catch {
 		return { items: [] }
@@ -54,25 +63,36 @@ function saveCart(state: CartState) {
 	}
 }
 
+function getStockLimit(item: Product): number | null {
+	if (Number(item.tipoProducto) === 2 && item.cantidad != null) {
+		const n = Number(item.cantidad)
+		return isNaN(n) ? null : n
+	}
+	return null
+}
+
 function cartReducer(state: CartState, action: CartAction): CartState {
 	switch (action.type) {
 		case 'ADD_ITEM': {
-			const existing = state.items.find(
-				(item) => item.id === action.payload.id,
-			)
+			const limit = getStockLimit(action.payload)
+			const existing = state.items.find((item) => item.id === action.payload.id)
 			if (existing) {
+				const existingLimit = getStockLimit(existing) ?? limit
+				const desired = existing.quantity + action.quantity
+				const finalQty = existingLimit != null ? Math.min(desired, existingLimit) : desired
 				return {
 					...state,
 					items: state.items.map((item) =>
 						item.id === action.payload.id
-							? { ...item, quantity: item.quantity + action.quantity }
+							? { ...item, quantity: finalQty, cantidad: existing.cantidad ?? action.payload.cantidad, tipoProducto: existing.tipoProducto ?? action.payload.tipoProducto }
 							: item,
 					),
 				}
 			}
+			const finalQty = limit != null ? Math.min(action.quantity, limit) : action.quantity
 			return {
 				...state,
-				items: [...state.items, { ...action.payload, quantity: action.quantity }],
+				items: [...state.items, { ...action.payload, quantity: finalQty }],
 			}
 		}
 		case 'REMOVE_ITEM':
@@ -87,12 +107,13 @@ function cartReducer(state: CartState, action: CartAction): CartState {
 					items: state.items.filter((item) => item.id !== action.id),
 				}
 			}
+			const target = state.items.find((item) => item.id === action.id)
+			const limit = target ? getStockLimit(target) : null
+			const finalQty = limit != null ? Math.min(action.quantity, limit) : action.quantity
 			return {
 				...state,
 				items: state.items.map((item) =>
-					item.id === action.id
-						? { ...item, quantity: action.quantity }
-						: item,
+					item.id === action.id ? { ...item, quantity: finalQty } : item,
 				),
 			}
 		}
@@ -111,6 +132,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
 	}, [state])
 
 	const addItem = (product: Product, quantity = 1) => {
+		const limit = getStockLimit(product)
+		if (limit != null) {
+			const existing = state.items.find((i) => i.id === product.id)
+			const currentQty = existing?.quantity ?? 0
+			const desired = currentQty + quantity
+			if (desired > limit) {
+				if (currentQty >= limit) {
+					toast.error(`Stock insuficiente. Quedan ${limit} unidades`)
+					return
+				}
+				const allowed = limit - currentQty
+				toast.error(`Stock insuficiente. Solo se pueden agregar ${allowed} más (máx ${limit})`)
+				dispatch({ type: 'ADD_ITEM', payload: product, quantity: allowed })
+				return
+			}
+		}
 		dispatch({ type: 'ADD_ITEM', payload: product, quantity })
 	}
 
@@ -119,6 +156,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 	}
 
 	const updateQuantity = (id: string, quantity: number) => {
+		const item = state.items.find((i) => i.id === id)
+		const limit = item ? getStockLimit(item) : null
+		if (limit != null && quantity > limit) {
+			toast.error(`Stock insuficiente. Máximo ${limit} unidades`)
+			dispatch({ type: 'UPDATE_QUANTITY', id, quantity: limit })
+			return
+		}
 		dispatch({ type: 'UPDATE_QUANTITY', id, quantity })
 	}
 

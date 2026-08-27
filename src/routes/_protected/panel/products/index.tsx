@@ -79,6 +79,7 @@ function RouteComponent() {
 		destacado: boolean
 		categoria: number
 		precio: string
+		cantidad: number | null
 		tipoProducto: ProductoTipoId
 		imagenes: { id?: number; imagen: string }[]
 	}) => {

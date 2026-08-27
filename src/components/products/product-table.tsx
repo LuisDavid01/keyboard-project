@@ -42,6 +42,9 @@ export function ProductTable({
 						<th className="h-9 px-3 text-right align-middle font-medium text-muted-foreground">
 							Precio
 						</th>
+						<th className="h-9 px-3 text-center align-middle font-medium text-muted-foreground">
+							Cant.
+						</th>
 						<th className="h-9 px-3 text-right align-middle font-medium text-muted-foreground">
 							Acciones
 						</th>
@@ -77,6 +80,13 @@ export function ProductTable({
 							</td>
 							<td className="p-3 align-middle text-right font-medium">
 								S/. {Number(prod.precio).toFixed(2)}
+							</td>
+							<td className="p-3 align-middle text-center">
+								{prod.tipoProducto === 1 || prod.tipoProducto === 3 ? (
+									<span className="text-muted-foreground">—</span>
+								) : (
+									<span>{prod.cantidad ?? 0}</span>
+								)}
 							</td>
 							<td className="p-3 align-middle text-right">
 								<div className="flex justify-end gap-1">

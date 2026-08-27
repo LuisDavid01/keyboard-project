@@ -24,10 +24,18 @@ export function QuantitySelector({
 	}
 
 	const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-		const val = parseInt(e.target.value, 10)
-		if (!isNaN(val) && val >= min && val <= max) {
-			onChange(val)
-		}
+		const raw = e.target.value
+		if (raw === "") return
+		const val = parseInt(raw, 10)
+		if (isNaN(val)) return
+		if (val < min) onChange(min)
+		else if (val > max) onChange(max)
+		else onChange(val)
+	}
+
+	const handleBlur = () => {
+		if (value < min) onChange(min)
+		else if (value > max) onChange(max)
 	}
 
 	return (
@@ -45,6 +53,7 @@ export function QuantitySelector({
 				type="number"
 				value={value}
 				onChange={handleInputChange}
+				onBlur={handleBlur}
 				min={min}
 				max={max}
 				className="h-7 w-12 rounded-md border border-input bg-input/20 px-1 text-center text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"

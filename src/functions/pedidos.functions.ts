@@ -23,7 +23,8 @@ export const getPedidos = createServerFn({ method: "GET" })
 				contacto: pedidos.contacto,
 				direccion: pedidos.direccion,
 				telefono: pedidos.telefono,
-				envio: pedidos.envio,
+				provincia: pedidos.provincia,
+				canton: pedidos.canton,
 				methodo: pedidos.methodo,
 				subtotal: pedidos.subtotal,
 				total: pedidos.total,
@@ -49,7 +50,8 @@ export const getPedidoById = createServerFn({ method: "GET" })
 				contacto: pedidos.contacto,
 				direccion: pedidos.direccion,
 				telefono: pedidos.telefono,
-				envio: pedidos.envio,
+				provincia: pedidos.provincia,
+				canton: pedidos.canton,
 				methodo: pedidos.methodo,
 				subtotal: pedidos.subtotal,
 				total: pedidos.total,
@@ -90,6 +92,8 @@ export const createPedido = createServerFn({ method: "POST" })
 			contacto: string
 			direccion: string
 			telefono: string
+			provincia: string
+			canton: string
 			proveedorId: number
 			productos: { productoId: number; cantidad: number }[]
 		}) => data,
@@ -98,6 +102,8 @@ export const createPedido = createServerFn({ method: "POST" })
 		if (!data.contacto?.trim()) throw new Error("Contacto es requerido")
 		if (!data.direccion?.trim()) throw new Error("Dirección es requerida")
 		if (!data.telefono?.trim()) throw new Error("Teléfono es requerido")
+		if (!data.provincia?.trim()) throw new Error("Provincia es requerida")
+		if (!data.canton?.trim()) throw new Error("Cantón es requerido")
 		if (!data.proveedorId) throw new Error("Proveedor es requerido")
 		if (!data.productos || data.productos.length === 0)
 			throw new Error("Debe agregar al menos un producto")
@@ -109,72 +115,89 @@ export const createPedido = createServerFn({ method: "POST" })
 
 		const productoIds = data.productos.map((p) => p.productoId)
 
-		return await db.transaction(async (tx) => {
-			const productosDB = await tx
-				.select({
-					id: productos.id,
-					precio: productos.precio,
-					tipoProducto: productos.tipoProducto,
-				})
-				.from(productos)
-				.where(inArray(productos.id, productoIds))
+		// Validaciones previas (sin transacción: neon-http no soporta transacciones interactivas en Workers)
+		const productosDB = await db
+			.select({
+				id: productos.id,
+				precio: productos.precio,
+				cantidad: productos.cantidad,
+				tipoProducto: productos.tipoProducto,
+			})
+			.from(productos)
+			.where(inArray(productos.id, productoIds))
 
-			if (productosDB.length !== productoIds.length) {
-				throw new Error("Uno o más productos no existen")
+		if (productosDB.length !== productoIds.length) {
+			throw new Error("Uno o más productos no existen")
+		}
+
+		// Sin stock bloqueante (tipo 4)
+		const sinStock = productosDB.find((p) => p.tipoProducto === 4)
+		if (sinStock) {
+			throw new Error("Uno o más productos están sin stock y no se pueden ordenar")
+		}
+
+		// Validar stock solo para Disponible (tipo 2) — Group Buy (1) y Pre-orden (3) no requieren stock
+		for (const item of data.productos) {
+			const prod = productosDB.find((p) => p.id === item.productoId)
+			if (prod?.tipoProducto === 2) {
+				if (prod.cantidad == null) {
+					throw new Error(`Producto ${prod.id} sin stock definido`)
+				}
+				if (item.cantidad > prod.cantidad) {
+					throw new Error(`Stock insuficiente para producto ${prod.id}. Quedan ${prod.cantidad} unidades`)
+				}
 			}
+		}
 
-			// Sin stock bloqueante
-			const sinStock = productosDB.find((p) => p.tipoProducto === 4)
-			if (sinStock) {
-				throw new Error("Uno o más productos están sin stock y no se pueden ordenar")
-			}
+		const [proveedor] = await db
+			.select({
+				id: proveedoresEnvios.id,
+				enviaLocal: proveedoresEnvios.enviaLocal,
+			})
+			.from(proveedoresEnvios)
+			.where(eq(proveedoresEnvios.id, data.proveedorId))
+			.limit(1)
 
-			const [proveedor] = await tx
-				.select({
-					id: proveedoresEnvios.id,
-					enviaLocal: proveedoresEnvios.enviaLocal,
-				})
-				.from(proveedoresEnvios)
-				.where(eq(proveedoresEnvios.id, data.proveedorId))
-				.limit(1)
+		if (!proveedor) {
+			throw new Error("Proveedor no encontrado")
+		}
 
-			if (!proveedor) {
-				throw new Error("Proveedor no encontrado")
-			}
+		const has1or3 = productosDB.some((p) => p.tipoProducto === 1 || p.tipoProducto === 3)
+		if (has1or3 && proveedor.enviaLocal) {
+			throw new Error("El proveedor seleccionado (envío local) no es válido para productos Group Buy / Pre-orden")
+		}
+		if (!has1or3 && !proveedor.enviaLocal) {
+			throw new Error("Solo proveedores con envío local son válidos para productos disponibles")
+		}
 
-			const has1or3 = productosDB.some((p) => p.tipoProducto === 1 || p.tipoProducto === 3)
-			if (has1or3 && proveedor.enviaLocal) {
-				throw new Error("El proveedor seleccionado (envío local) no es válido para productos Group Buy / Pre-orden")
-			}
-			if (!has1or3 && !proveedor.enviaLocal) {
-				throw new Error("Solo proveedores con envío local son válidos para productos disponibles")
-			}
+		// Calcular subtotal y total (IVA 13%)
+		const precioMap = new Map(productosDB.map((p) => [p.id, Number(p.precio)]))
+		let subtotalNum = 0
+		for (const item of data.productos) {
+			const precio = precioMap.get(item.productoId) ?? 0
+			subtotalNum += precio * item.cantidad
+		}
+		subtotalNum = Math.round(subtotalNum * 100) / 100
+		const totalNum = Math.round(subtotalNum * 1.13 * 100) / 100
 
-			// Calcular subtotal y total (IVA 13%)
-			const precioMap = new Map(productosDB.map((p) => [p.id, Number(p.precio)]))
-			let subtotalNum = 0
-			for (const item of data.productos) {
-				const precio = precioMap.get(item.productoId) ?? 0
-				subtotalNum += precio * item.cantidad
-			}
-			subtotalNum = Math.round(subtotalNum * 100) / 100
-			const totalNum = Math.round(subtotalNum * 1.13 * 100) / 100
+		const pedidoId = crypto.randomUUID()
 
-			const pedidoId = crypto.randomUUID()
-
-			await tx.insert(pedidos).values({
+		// Inserción con compensación: si falla el segundo insert, borramos el pedido (pseudo-transacción para neon-http)
+		try {
+			await db.insert(pedidos).values({
 				id: pedidoId,
 				contacto: data.contacto.trim(),
 				direccion: data.direccion.trim(),
 				telefono: data.telefono.trim(),
+				provincia: data.provincia.trim(),
+				canton: data.canton.trim(),
 				proveedorId: data.proveedorId,
 				estado: 1,
 				subtotal: String(subtotalNum.toFixed(2)),
 				total: String(totalNum.toFixed(2)),
-				// envio y methodo usan defaults de schema ('local'/'simpe') si no se proveen
 			})
 
-			await tx.insert(pedidoProductos).values(
+			await db.insert(pedidoProductos).values(
 				data.productos.map((item) => ({
 					id: crypto.randomUUID(),
 					pedidoId,
@@ -182,9 +205,17 @@ export const createPedido = createServerFn({ method: "POST" })
 					cantidad: item.cantidad,
 				})),
 			)
+		} catch (err) {
+			// compensar: eliminar pedido huérfano si se creó
+			try {
+				await db.delete(pedidos).where(eq(pedidos.id, pedidoId))
+			} catch {
+				// ignorar error de compensación
+			}
+			throw err
+		}
 
-			return { id: pedidoId, subtotal: String(subtotalNum.toFixed(2)), total: String(totalNum.toFixed(2)) }
-		})
+		return { id: pedidoId, subtotal: String(subtotalNum.toFixed(2)), total: String(totalNum.toFixed(2)) }
 	})
 
 export const updatePedido = createServerFn({ method: "POST" })
@@ -194,6 +225,8 @@ export const updatePedido = createServerFn({ method: "POST" })
 			contacto?: string
 			direccion?: string
 			telefono?: string
+			provincia?: string
+			canton?: string
 			estado?: number
 		}) => data,
 	)
@@ -213,6 +246,14 @@ export const updatePedido = createServerFn({ method: "POST" })
 		if (fields.telefono !== undefined) {
 			if (!fields.telefono.trim()) throw new Error("Teléfono es requerido")
 			allowed.telefono = fields.telefono.trim()
+		}
+		if (fields.provincia !== undefined) {
+			if (!fields.provincia.trim()) throw new Error("Provincia es requerida")
+			allowed.provincia = fields.provincia.trim()
+		}
+		if (fields.canton !== undefined) {
+			if (!fields.canton.trim()) throw new Error("Cantón es requerido")
+			allowed.canton = fields.canton.trim()
 		}
 		if (fields.estado !== undefined) {
 			if (![0, 1, 2, 3, 4].includes(fields.estado)) {

@@ -22,6 +22,7 @@ interface ImageEntry {
 		destacado: boolean
 		categoria: number
 		precio: string
+		cantidad: number | null
 		tipoProducto: ProductoTipoId
 		imagenes: { id?: number; imagen: string }[]
 	}) => void
@@ -68,15 +69,27 @@ export function ProductForm({
 			destacado: initialData?.destacado ?? false,
 			categoria: initialData?.categoria ?? 0,
 			precio: initialData?.precio ?? "",
+			cantidad: (initialData?.cantidad != null ? String(initialData.cantidad) : "") as string,
 			tipoProducto: (initialData?.tipoProducto ?? 1) as ProductoTipoId,
 		},
 		onSubmit: async ({ value }) => {
 			const imagenesFiltradas = imagenes
 				.filter((img) => img.valor.trim() !== "")
 				.map((img) => ({ id: img.id, imagen: img.valor.trim() }))
+			const esSinStockFisico = value.tipoProducto === 1 || value.tipoProducto === 3
+			const cantidadParsed = esSinStockFisico
+				? null
+				: value.cantidad === "" || value.cantidad == null
+					? null
+					: Number(value.cantidad)
 			onSubmit({
-				...value,
+				nombre: value.nombre,
+				descripcion: value.descripcion,
+				destacado: value.destacado,
+				categoria: value.categoria,
 				precio: String(value.precio),
+				cantidad: cantidadParsed,
+				tipoProducto: value.tipoProducto,
 				imagenes: imagenesFiltradas,
 			})
 		},
@@ -242,6 +255,49 @@ export function ProductForm({
 					</div>
 				)}
 			</form.Field>
+
+			{/* Cantidad: solo requerida para Disponible (2) y Sin stock (4); para Group Buy (1) / Pre-orden (3) es null y se oculta */}
+			<form.Subscribe selector={(state) => state.values.tipoProducto}>
+				{(tipoProducto) => {
+					const esSinStockFisico = tipoProducto === 1 || tipoProducto === 3
+					if (esSinStockFisico) return null
+					return (
+						<form.Field
+							name="cantidad"
+							validators={{
+								onChange: ({ value }) => {
+									if (value === "" || value == null) return "La cantidad es requerida para productos Disponibles"
+									if (isNaN(Number(value))) return "La cantidad debe ser un número"
+									if (!Number.isInteger(Number(value))) return "Debe ser entero"
+									if (Number(value) < 0) return "Debe ser >= 0"
+									return undefined
+								},
+							}}
+						>
+							{(field) => (
+								<div className="flex flex-col gap-1.5">
+									<Label htmlFor={field.name}>Cantidad (stock)</Label>
+									<Input
+										id={field.name}
+										type="number"
+										step="1"
+										min="0"
+										value={field.state.value}
+										onChange={(e) => field.handleChange(e.target.value)}
+										onBlur={field.handleBlur}
+										placeholder="0"
+									/>
+									{field.state.meta.errors.map((error) => (
+										<p key={error} className="text-xs text-destructive">
+											{error}
+										</p>
+									))}
+								</div>
+							)}
+						</form.Field>
+					)
+				}}
+			</form.Subscribe>
 
 			<form.Field name="destacado">
 				{(field) => (

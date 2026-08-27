@@ -1,9 +1,10 @@
 
 import './style.css'
+
 export function Footer() {
 	const shopLinks = [
   { label: "Teclados", href: "/teclados" },
-  { label: "Keycaps", href: "/keycaps" },
+  { label: "Teclas", href: "/keycaps" },
   { label: "Switches", href: "/switches" },
   { label: "Accesorios", href: "/accesorios" },
 ];
@@ -54,8 +55,8 @@ const legalLinks = [
         <div className="footer-col">
           <h4 className="col-title">Tienda</h4>
           <ul className="col-links">
-            {shopLinks.map((link, index) => (
-              <li key={`${link.label}${index}`}><a href={link.href} className="col-link">{link.label}</a></li>
+            {shopLinks.map((link) => (
+              <li key={link.href}><a href={link.href} className="col-link">{link.label}</a></li>
             ))}
           </ul>
         </div>
@@ -86,6 +87,4 @@ const legalLinks = [
   </div>
 </footer>
 )
-
-
 }

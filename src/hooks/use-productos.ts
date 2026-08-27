@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
 	getProductos,
+	getProductosDestacados,
+	getProductosPaginados,
 	getProductoById,
 	createProducto,
 	updateProducto,
@@ -11,6 +13,13 @@ export function useProductos(search?: string, categoria?: number) {
 	return useQuery({
 		queryKey: ["productos", search, categoria],
 		queryFn: () => getProductos({ data: { search, categoria } }),
+	})
+}
+
+export function useProductosDestacados() {
+	return useQuery({
+		queryKey: ["productos", "destacados"],
+		queryFn: () => getProductosDestacados({ data: undefined }),
 	})
 }
 
@@ -49,5 +58,18 @@ export function useDeleteProducto() {
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ["productos"] })
 		},
+	})
+}
+
+export function useProductosPaginados(
+	categoriaIds?: number[],
+	search?: string,
+	page = 1,
+	pageSize?: number,
+) {
+	return useQuery({
+		queryKey: ["productos", "paginados", categoriaIds, search, page, pageSize],
+		queryFn: () =>
+			getProductosPaginados({ data: { categoriaIds, search, page, pageSize } }),
 	})
 }

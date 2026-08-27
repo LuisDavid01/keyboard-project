@@ -1,0 +1,109 @@
+.product-detail-carousel {
+	position: relative;
+	width: 100%;
+}
+
+.carousel-main-wrapper {
+	position: relative;
+}
+
+.carousel-main {
+	overflow: hidden;
+	border-radius: 0.5rem;
+}
+
+.carousel-main-track {
+	display: flex;
+}
+
+.carousel-main-slide {
+	flex: 0 0 100%;
+	min-width: 0;
+}
+
+.carousel-main-slide img {
+	width: 100%;
+	height: auto;
+	display: block;
+	aspect-ratio: 1 / 1;
+	object-fit: cover;
+}
+
+.carousel-placeholder {
+	width: 100%;
+	aspect-ratio: 1 / 1;
+	background: var(--muted);
+	border-radius: 0.5rem;
+}
+
+.carousel-btn {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 9999px;
+	border: 1px solid var(--border);
+	background: var(--background);
+	color: var(--foreground);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	font-size: 1.25rem;
+	line-height: 1;
+	z-index: 10;
+	transition: background 0.2s;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+}
+
+.carousel-btn:hover {
+	background: var(--muted);
+}
+
+.carousel-btn-prev {
+	left: 0.5rem;
+}
+
+.carousel-btn-next {
+	right: 0.5rem;
+}
+
+.carousel-thumbs {
+	overflow: hidden;
+	margin-top: 0.5rem;
+}
+
+.carousel-thumbs-track {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.carousel-thumb {
+	flex: 0 0 64px;
+	height: 64px;
+	padding: 0;
+	border: 2px solid transparent;
+	border-radius: 0.375rem;
+	overflow: hidden;
+	cursor: pointer;
+	opacity: 0.5;
+	transition: opacity 0.2s, border-color 0.2s;
+	background: none;
+}
+
+.carousel-thumb:hover {
+	opacity: 0.8;
+}
+
+.carousel-thumb.is-selected {
+	opacity: 1;
+	border-color: var(--primary);
+}
+
+.carousel-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}

@@ -1,17 +1,26 @@
+import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
 import { Button } from "#/components/ui/button"
 import { Input } from "#/components/ui/input"
 import { Label } from "#/components/ui/label"
 import { useCategorias } from "#/hooks/use-categorias"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
 import type { ProductRow } from "#/types/product"
 
-interface ProductFormProps {
+interface ImageEntry {
+	id?: number
+	valor: string
+}
+
+	interface ProductFormProps {
 	initialData?: ProductRow
 	onSubmit: (data: {
 		nombre: string
 		descripcion: string
+		destacado: boolean
 		categoria: number
 		precio: string
+		imagenes: { id?: number; imagen: string }[]
 	}) => void
 	isPending: boolean
 	onCancel: () => void
@@ -25,17 +34,46 @@ export function ProductForm({
 }: ProductFormProps) {
 	const { data: categorias = [] } = useCategorias()
 
+	const [imagenes, setImagenes] = useState<ImageEntry[]>(() => {
+		if (initialData?.imagenes) {
+			return initialData.imagenes.map((img) => ({
+				id: img.id,
+				valor: img.imagen,
+			}))
+		}
+		return []
+	})
+
+	const addImage = () => {
+		setImagenes((prev) => [...prev, { valor: "" }])
+	}
+
+	const removeImage = (index: number) => {
+		setImagenes((prev) => prev.filter((_, i) => i !== index))
+	}
+
+	const updateImage = (index: number, value: string) => {
+		setImagenes((prev) =>
+			prev.map((img, i) => (i === index ? { ...img, valor: value } : img)),
+		)
+	}
+
 	const form = useForm({
 		defaultValues: {
 			nombre: initialData?.nombre ?? "",
 			descripcion: initialData?.descripcion ?? "",
+			destacado: initialData?.destacado ?? false,
 			categoria: initialData?.categoria ?? 0,
 			precio: initialData?.precio ?? "",
 		},
 		onSubmit: async ({ value }) => {
+			const imagenesFiltradas = imagenes
+				.filter((img) => img.valor.trim() !== "")
+				.map((img) => ({ id: img.id, imagen: img.valor.trim() }))
 			onSubmit({
 				...value,
 				precio: String(value.precio),
+				imagenes: imagenesFiltradas,
 			})
 		},
 	})
@@ -166,6 +204,58 @@ export function ProductForm({
 					</div>
 				)}
 			</form.Field>
+
+			<form.Field name="destacado">
+				{(field) => (
+					<div className="flex items-center gap-2">
+						<input
+							type="checkbox"
+							id={field.name}
+							checked={field.state.value}
+							onChange={(e) => field.handleChange(e.target.checked)}
+							className="h-4 w-4 rounded border-input"
+						/>
+						<Label htmlFor={field.name}>Producto destacado</Label>
+					</div>
+				)}
+			</form.Field>
+
+			<div className="flex flex-col gap-1.5">
+				<Label>Imágenes del producto</Label>
+				<p className="text-xs text-muted-foreground">
+					Links a imágenes. Los campos vacíos se ignoran al guardar.
+				</p>
+				<div className="flex flex-col gap-2">
+					{imagenes.map((img, index) => (
+						<div key={img.id ?? `new-${index}`} className="flex gap-2">
+							<Input
+								value={img.valor}
+								onChange={(e) => updateImage(index, e.target.value)}
+								placeholder="https://ejemplo.com/imagen.jpg"
+								className="flex-1"
+							/>
+							<Button
+								type="button"
+								variant="destructive"
+								size="icon-xs"
+								onClick={() => removeImage(index)}
+							>
+								<IconTrash />
+							</Button>
+						</div>
+					))}
+				</div>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={addImage}
+					className="self-start"
+				>
+					<IconPlus />
+					Agregar imagen
+				</Button>
+			</div>
 
 			<div className="flex justify-end gap-2">
 				<Button type="button" variant="outline" onClick={onCancel}>

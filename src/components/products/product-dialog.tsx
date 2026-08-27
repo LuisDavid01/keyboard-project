@@ -16,8 +16,10 @@ interface ProductDialogProps {
 	onSubmit: (data: {
 		nombre: string
 		descripcion: string
+		destacado: boolean
 		categoria: number
 		precio: string
+		imagenes: { id?: number; imagen: string }[]
 	}) => void
 	isPending: boolean
 }

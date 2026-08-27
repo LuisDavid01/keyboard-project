@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useCart } from '#/context/cart-context'
 import './style.css'
+import { Link } from '@tanstack/react-router'
 
 export function Header() {
 	const { items, itemCount, total } = useCart()
@@ -19,22 +20,16 @@ export function Header() {
 		return () => document.removeEventListener('mousedown', handleClickOutside)
 	}, [cartOpen])
 
-	const navLinks = [
-		{ label: "Teclados", href: "/teclados" },
-		{ label: "Keycaps", href: "/keycaps" },
-		{ label: "Switches", href: "/switches" },
-		{ label: "Accesorios", href: "/accesorios" },
-	]
-
 	return (
 		<header className="header">
 			<div className="header-inner">
-				<a href="/" className="logo">CKB Company</a>
+				<Link to="/" className="logo">The keyboard vault</Link>
 
 				<nav className="nav-desktop">
-					{navLinks.map((link) => (
-						<a key={link.href} href={link.href} className="nav-link">{link.label}</a>
-					))}
+					<Link to="/teclados" className="nav-link">Teclados</Link>
+					<Link to="/keycaps" className="nav-link">Teclas</Link>
+					<Link to="/switches" className="nav-link">Switches</Link>
+					<Link to="/accesorios" className="nav-link">Accesorios</Link>
 				</nav>
 
 				<div className="header-actions">
@@ -88,9 +83,13 @@ export function Header() {
 												<span>Total</span>
 												<span>${total.toFixed(2)}</span>
 											</div>
-											<button className="w-full bg-primary text-primary-foreground rounded-md py-2 text-sm font-medium hover:opacity-90 transition-opacity">
-												Ir al checkout
-											</button>
+											<Link
+												to="/cart"
+												onClick={() => setCartOpen(false)}
+												className="block w-full bg-primary text-primary-foreground rounded-md py-2 text-sm font-medium hover:opacity-90 transition-opacity text-center"
+											>
+												Ir al carrito
+											</Link>
 										</div>
 									</>
 								)}

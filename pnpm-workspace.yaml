@@ -6,3 +6,4 @@ allowBuilds:
   workerd: true
 minimumReleaseAgeExclude:
   - '@typescript-eslint/types@8.68.0'
+  - '@tanstack/query-devtools@5.102.4'

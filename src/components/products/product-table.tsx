@@ -32,6 +32,9 @@ export function ProductTable({
 						<th className="h-9 px-3 text-left align-middle font-medium text-muted-foreground">
 							Categoría
 						</th>
+						<th className="h-9 px-3 text-center align-middle font-medium text-muted-foreground">
+							Destacado
+						</th>
 						<th className="h-9 px-3 text-right align-middle font-medium text-muted-foreground">
 							Precio
 						</th>
@@ -55,6 +58,13 @@ export function ProductTable({
 								<span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[0.65rem] font-medium">
 									{prod.categoriaNombre}
 								</span>
+							</td>
+							<td className="p-3 align-middle text-center">
+								{prod.destacado && (
+									<span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[0.65rem] font-medium text-primary">
+										Destacado
+									</span>
+								)}
 							</td>
 							<td className="p-3 align-middle text-right font-medium">
 								S/. {Number(prod.precio).toFixed(2)}

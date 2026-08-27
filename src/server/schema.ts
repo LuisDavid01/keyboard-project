@@ -131,25 +131,41 @@ export const accountRelations = defineRelations({ account, user }, (r) => ({
 export const categorias = pgTable("categorias", {
 	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
 	nombre: text("nombre").notNull(),
+	activo: boolean("activo").default(true).notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()
 		.$onUpdate(() => /* @__PURE__ */ new Date())
 		.notNull(),
 });
-export const productos = pgTable("productos", {
+
+export const productoTipos = pgTable("producto_tipos", {
 	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
 	nombre: text("nombre").notNull(),
-	descripcion: text("descripcion").notNull(),
-	categoria: integer("categoria").notNull()
-	.references(() => categorias.id, { onDelete: "cascade" }),
-	precio: numeric("precio", {precision: 10, scale: 2}).notNull(),
+	activo: boolean("activo").default(true).notNull(),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()
 		.$onUpdate(() => /* @__PURE__ */ new Date())
 		.notNull(),
-}, (t) => [index("productos_categoria_idx").on(t.categoria)]);
+});
+
+export const productos = pgTable("productos", {
+	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+	nombre: text("nombre").notNull(),
+	descripcion: text("descripcion").notNull(),
+	destacado: boolean("destacado").default(false).notNull(),
+	categoria: integer("categoria").notNull()
+	.references(() => categorias.id, { onDelete: "cascade" }),
+	precio: numeric("precio", {precision: 10, scale: 2}).notNull(),
+	tipoProducto: integer("tipo_producto").notNull().default(1)
+	.references(() => productoTipos.id, { onDelete: "cascade" }),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+	updatedAt: timestamp("updated_at")
+		.defaultNow()
+		.$onUpdate(() => /* @__PURE__ */ new Date())
+		.notNull(),
+}, (t) => [index("productos_categoria_idx").on(t.categoria), index("productos_tipo_idx").on(t.tipoProducto)]);
 
 export const imgProductos = pgTable("imgProductos", {
 	id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
@@ -164,7 +180,7 @@ export const imgProductos = pgTable("imgProductos", {
 }, (t) => [index("imgProductos_productoId_idx").on(t.productoId)]);
 
 
-export const productosRelations = defineRelations({ productos, imgProductos, categorias }, (r) => ({
+export const productosRelations = defineRelations({ productos, imgProductos, categorias, productoTipos }, (r) => ({
 	productos: {
 		imgProductos: r.many.imgProductos({
 			from: r.productos.id,
@@ -173,6 +189,10 @@ export const productosRelations = defineRelations({ productos, imgProductos, cat
 		categorias: r.one.categorias({
 			from: r.productos.categoria,
 			to: r.categorias.id,
+		}),
+		productoTipos: r.one.productoTipos({
+			from: r.productos.tipoProducto,
+			to: r.productoTipos.id,
 		}),
 	},
 }));

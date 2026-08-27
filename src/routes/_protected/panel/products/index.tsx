@@ -5,6 +5,7 @@ import { Button } from "#/components/ui/button"
 import { IconPlus } from "@tabler/icons-react"
 import {
 	useProductos,
+	useProductoById,
 	useCreateProducto,
 	useUpdateProducto,
 	useDeleteProducto,
@@ -23,6 +24,7 @@ function RouteComponent() {
 	const [selectedProduct, setSelectedProduct] = useState<
 		ProductRow | undefined
 	>(undefined)
+	const [editingId, setEditingId] = useState<number | null>(null)
 
 	const {
 		data: productos = [],
@@ -32,6 +34,10 @@ function RouteComponent() {
 		refetch,
 	} = useProductos()
 
+	const { data: editingProduct, isLoading: isLoadingEdit } = useProductoById(
+		editingId ?? 0,
+	)
+
 	const createMutation = useCreateProducto()
 	const updateMutation = useUpdateProducto()
 	const deleteMutation = useDeleteProducto()
@@ -39,13 +45,20 @@ function RouteComponent() {
 	const handleCreate = () => {
 		setDialogMode("create")
 		setSelectedProduct(undefined)
+		setEditingId(null)
 		setDialogOpen(true)
 	}
 
 	const handleEdit = (product: ProductRow) => {
 		setDialogMode("edit")
-		setSelectedProduct(product)
+		setEditingId(product.id)
+	}
+
+	// When the full product data arrives, open the dialog
+	if (dialogMode === "edit" && editingId && editingProduct && !dialogOpen) {
+		setSelectedProduct(editingProduct)
 		setDialogOpen(true)
+		setEditingId(null)
 	}
 
 	const handleDelete = (id: number) => {
@@ -62,12 +75,19 @@ function RouteComponent() {
 	const handleSubmit = (data: {
 		nombre: string
 		descripcion: string
+		destacado: boolean
 		categoria: number
 		precio: string
+		imagenes: { id?: number; imagen: string }[]
 	}) => {
 		if (dialogMode === "create") {
 			createMutation.mutate(
-				{ data },
+				{
+					data: {
+						...data,
+						imagenes: data.imagenes.map((img) => img.imagen),
+					},
+				},
 				{
 					onSuccess: () => {
 						toast.success("Producto creado")
@@ -139,6 +159,12 @@ function RouteComponent() {
 					onDelete={handleDelete}
 					isDeleting={deleteMutation.isPending}
 				/>
+			)}
+
+			{isLoadingEdit && editingId && (
+				<div className="flex items-center justify-center py-4">
+					<p className="text-sm text-muted-foreground">Cargando producto...</p>
+				</div>
 			)}
 
 			<ProductDialog

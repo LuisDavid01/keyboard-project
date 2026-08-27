@@ -1,0 +1,6 @@
+import { createFileRoute } from "@tanstack/react-router"
+import { CategoryPage } from "#/components/store/category-page"
+
+export const Route = createFileRoute("/_store/switches")({
+  component: () => <CategoryPage categoryId={4} title="Switches" />,
+})

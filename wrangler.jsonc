@@ -1,4 +1,5 @@
 /**
+
  * For more details on how to configure Wrangler, refer to:
  * https://developers.cloudflare.com/workers/wrangler/configuration/
  */
@@ -11,9 +12,13 @@
 	],
 	"main": "@tanstack/react-start/server-entry",
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"redact_query_string": false
 	},
-	"upload_source_maps": true
+	"upload_source_maps": true,
+	"vars": {
+		"VITE_TURNSTILE_KEY": "0x4AAAAAAEfWOoZoMIZmaYZ0"
+	}
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

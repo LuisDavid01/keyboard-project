@@ -1,7 +1,7 @@
 .header {
     position: sticky;
     top: 0;
-    z-index: 50;
+    z-index: 40;
     background: color-mix(in srgb, var(--background) 85%, transparent);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
@@ -27,7 +27,6 @@
   }
 
   .nav-desktop {
-    display: none;
     gap: 2.5rem;
   }
 
@@ -111,16 +110,7 @@
     transform: translateY(-7px) rotate(-45deg);
   }
 
-  .mobile-menu {
-    display: none;
-    padding: 1rem 1.5rem 1.5rem;
-    border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
-  }
-
-  .mobile-menu.open {
-    display: block;
-  }
-
+  /* Sheet maneja el panel movil; se mantienen solo estilos de links */
   .mobile-nav {
     display: flex;
     flex-direction: column;
@@ -144,12 +134,16 @@
     color: var(--primary);
   }
 
-  @media (min-width: 768px) {
-    .nav-desktop {
-      display: flex;
-    }
-
-    .hamburger {
-      display: none;
-    }
+  /* Override para links dentro del Sheet izquierdo: sin borde inferior, con hover bg */
+  #mobile-menu .mobile-nav-link {
+    border-bottom: none;
+    padding: 0.75rem 0.75rem;
+    border-radius: 0.5rem;
   }
+
+  #mobile-menu .mobile-nav-link:hover {
+    background: color-mix(in srgb, var(--muted) 80%, transparent);
+    color: var(--foreground);
+  }
+
+

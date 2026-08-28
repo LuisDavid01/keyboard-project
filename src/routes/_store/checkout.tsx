@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { toast } from "sonner"
 import { useCart } from "#/context/cart-context"
 import { useCreatePedido } from "#/hooks/use-pedidos"
@@ -98,6 +98,9 @@ function CheckoutPage() {
 		const total = Math.round(base * 1.13 * 100) / 100
 		return { subtotal, costoEnvio, iva, total, pesoTotal }
 	}, [items, cartSubtotal, proveedorId, proveedores, productosDB])
+
+	const handleTurnstileVerify = useCallback((t: string) => setTurnstileToken(t), [])
+	const handleTurnstileExpire = useCallback(() => setTurnstileToken(null), [])
 
 	const createMutation = useCreatePedido()
 
@@ -338,8 +341,8 @@ function CheckoutPage() {
 							<div className="flex justify-center py-2">
 								<Turnstile
 									siteKey={import.meta.env.VITE_TURNSTILE_KEY as string}
-									onVerify={setTurnstileToken}
-									onExpire={() => setTurnstileToken(null)}
+									onVerify={handleTurnstileVerify}
+									onExpire={handleTurnstileExpire}
 								/>
 							</div>
 							{!turnstileToken && (

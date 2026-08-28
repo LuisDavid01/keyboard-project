@@ -1,5 +1,5 @@
 import './style.css'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Turnstile } from '#/components/Turnstile'
@@ -10,6 +10,8 @@ export function Newsletter() {
 	const [token, setToken] = useState<string | null>(null)
 	const [showTurnstile, setShowTurnstile] = useState(false)
 	const [status, setStatus] = useState<'idle' | 'success' | 'duplicate'>('idle')
+	const emailRef = useRef(email)
+	useEffect(() => { emailRef.current = email }, [email])
 
 	const m = useMutation({
 		mutationFn: (data: { email: string; turnstileToken: string }) =>
@@ -54,13 +56,15 @@ export function Newsletter() {
 		(t: string) => {
 			setToken(t)
 			// auto-envía cuando el challenge se resuelve (modo manejado)
-			const mail = email.trim()
-			if (mail && showTurnstile && !m.isPending) {
+			const mail = emailRef.current.trim()
+			if (mail && showTurnstile) {
 				doSubscribe(t, mail)
 			}
 		},
-		[email, showTurnstile, m.isPending, doSubscribe],
+		[showTurnstile, doSubscribe],
 	)
+
+	const handleExpire = useCallback(() => setToken(null), [])
 
 	const onSubmit = (e: React.FormEvent) => {
 		e.preventDefault()
@@ -109,7 +113,7 @@ export function Newsletter() {
 							<Turnstile
 								siteKey={import.meta.env.VITE_TURNSTILE_KEY as string}
 								onVerify={handleVerify}
-								onExpire={() => setToken(null)}
+								onExpire={handleExpire}
 							/>
 						</div>
 					)}

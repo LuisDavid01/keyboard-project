@@ -14,6 +14,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import appCss from '../styles.css?url'
+import { NotFound } from '#/components/not-found'
 
 interface MyRouterContext {
 	queryClient: QueryClient
@@ -44,6 +45,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			},
 		],
 	}),
+	notFoundComponent: NotFound,
 	component: RouteComponent,
 	shellComponent: RootDocument,
 })
@@ -65,7 +67,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<HeadContent />
 				<link rel="preconnect" href="https://challenges.cloudflare.com" />
 				<script
-					src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+					src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
 					async
 					defer
 				></script>

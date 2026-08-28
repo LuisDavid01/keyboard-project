@@ -6,6 +6,7 @@ declare global {
 			render: (el: HTMLElement, opts: Record<string, unknown>) => string
 			reset: (widgetId?: string) => void
 			remove: (widgetId?: string) => void
+			getResponse: (widgetId?: string) => string | undefined
 		}
 	}
 }
@@ -18,37 +19,62 @@ type Props = {
 
 export function Turnstile({ siteKey, onVerify, onExpire }: Props) {
 	const ref = useRef<HTMLDivElement>(null)
+	const widgetIdRef = useRef<string | undefined>(undefined)
+	const onVerifyRef = useRef(onVerify)
+	const onExpireRef = useRef(onExpire)
+
+	useEffect(() => {
+		onVerifyRef.current = onVerify
+	}, [onVerify])
+
+	useEffect(() => {
+		onExpireRef.current = onExpire
+	}, [onExpire])
 
 	useEffect(() => {
 		if (!siteKey || !ref.current) return
 
-		const el = ref.current
-		// Evita render duplicado en strict mode / HMR
-		if ((el as any)._turnstileRendered) return
+		let intervalId: number | undefined
+		let cancelled = false
 
 		const tryRender = () => {
+			if (cancelled) return true
 			if (!window.turnstile || !ref.current) return false
-			if ((ref.current as any)._turnstileRendered) return true
-			window.turnstile.render(ref.current, {
-				sitekey: siteKey,
-				callback: (token: string) => onVerify(token),
-				"expired-callback": () => onExpire(),
-				"error-callback": () => onExpire(),
-			})
-			;(ref.current as any)._turnstileRendered = true
+			if (widgetIdRef.current) return true
+			try {
+				const id = window.turnstile.render(ref.current, {
+					sitekey: siteKey,
+					callback: (token: string) => onVerifyRef.current(token),
+					"expired-callback": () => onExpireRef.current(),
+					"error-callback": () => onExpireRef.current(),
+				})
+				widgetIdRef.current = id
+			} catch {
+				return false
+			}
 			return true
 		}
 
 		if (window.turnstile) {
 			tryRender()
-			return
+		} else {
+			intervalId = window.setInterval(() => {
+				if (tryRender() && intervalId) window.clearInterval(intervalId)
+			}, 200)
 		}
-		// script es async defer en __root.tsx, puede no estar aún
-		const id = window.setInterval(() => {
-			if (tryRender()) window.clearInterval(id)
-		}, 200)
-		return () => window.clearInterval(id)
-	}, [siteKey, onVerify, onExpire])
+
+		return () => {
+			cancelled = true
+			if (intervalId) window.clearInterval(intervalId)
+			const wid = widgetIdRef.current
+			if (wid && window.turnstile?.remove) {
+				try {
+					window.turnstile.remove(wid)
+				} catch {}
+			}
+			widgetIdRef.current = undefined
+		}
+	}, [siteKey])
 
 	return <div ref={ref} />
 }

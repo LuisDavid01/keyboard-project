@@ -12,12 +12,20 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as ProtectedRouteRouteImport } from './routes/_protected/route'
 import { Route as StoreRouteRouteImport } from './routes/_store/route'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as TrackingRouteImport } from './routes/tracking'
 import { Route as StoreIndexRouteImport } from './routes/_store/index'
 import { Route as StoreAccesoriosRouteImport } from './routes/_store/accesorios'
 import { Route as StoreCartRouteImport } from './routes/_store/cart'
+import { Route as StoreCheckoutRouteImport } from './routes/_store/checkout'
+import { Route as StoreContactoRouteImport } from './routes/_store/contacto'
+import { Route as StoreDevolucionesRouteImport } from './routes/_store/devoluciones'
+import { Route as StoreEnviosRouteImport } from './routes/_store/envios'
 import { Route as StoreKeycapsRouteImport } from './routes/_store/keycaps'
+import { Route as StoreLegalRouteImport } from './routes/_store/legal'
+import { Route as StorePrivacidadRouteImport } from './routes/_store/privacidad'
 import { Route as StoreSwitchesRouteImport } from './routes/_store/switches'
 import { Route as StoreTecladosRouteImport } from './routes/_store/teclados'
+import { Route as StoreTerminosRouteImport } from './routes/_store/terminos'
 import { Route as ProtectedPanelIndexRouteImport } from './routes/_protected/panel/index'
 import { Route as StoreProductsProductIdRouteImport } from './routes/_store/products/$productId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -44,6 +52,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrackingRoute = TrackingRouteImport.update({
+  id: '/tracking',
+  path: '/tracking',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoreIndexRoute = StoreIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -59,9 +72,39 @@ const StoreCartRoute = StoreCartRouteImport.update({
   path: '/cart',
   getParentRoute: () => StoreRouteRoute,
 } as any)
+const StoreCheckoutRoute = StoreCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => StoreRouteRoute,
+} as any)
+const StoreContactoRoute = StoreContactoRouteImport.update({
+  id: '/contacto',
+  path: '/contacto',
+  getParentRoute: () => StoreRouteRoute,
+} as any)
+const StoreDevolucionesRoute = StoreDevolucionesRouteImport.update({
+  id: '/devoluciones',
+  path: '/devoluciones',
+  getParentRoute: () => StoreRouteRoute,
+} as any)
+const StoreEnviosRoute = StoreEnviosRouteImport.update({
+  id: '/envios',
+  path: '/envios',
+  getParentRoute: () => StoreRouteRoute,
+} as any)
 const StoreKeycapsRoute = StoreKeycapsRouteImport.update({
   id: '/keycaps',
   path: '/keycaps',
+  getParentRoute: () => StoreRouteRoute,
+} as any)
+const StoreLegalRoute = StoreLegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => StoreRouteRoute,
+} as any)
+const StorePrivacidadRoute = StorePrivacidadRouteImport.update({
+  id: '/privacidad',
+  path: '/privacidad',
   getParentRoute: () => StoreRouteRoute,
 } as any)
 const StoreSwitchesRoute = StoreSwitchesRouteImport.update({
@@ -72,6 +115,11 @@ const StoreSwitchesRoute = StoreSwitchesRouteImport.update({
 const StoreTecladosRoute = StoreTecladosRouteImport.update({
   id: '/teclados',
   path: '/teclados',
+  getParentRoute: () => StoreRouteRoute,
+} as any)
+const StoreTerminosRoute = StoreTerminosRouteImport.update({
+  id: '/terminos',
+  path: '/terminos',
   getParentRoute: () => StoreRouteRoute,
 } as any)
 const ProtectedPanelIndexRoute = ProtectedPanelIndexRouteImport.update({
@@ -145,11 +193,19 @@ const ProtectedPanelOrdersOrderIdEditRoute =
 export interface FileRoutesByFullPath {
   '/': typeof StoreIndexRoute
   '/login': typeof LoginRoute
+  '/tracking': typeof TrackingRoute
   '/accesorios': typeof StoreAccesoriosRoute
   '/cart': typeof StoreCartRoute
+  '/checkout': typeof StoreCheckoutRoute
+  '/contacto': typeof StoreContactoRoute
+  '/devoluciones': typeof StoreDevolucionesRoute
+  '/envios': typeof StoreEnviosRoute
   '/keycaps': typeof StoreKeycapsRoute
+  '/legal': typeof StoreLegalRoute
+  '/privacidad': typeof StorePrivacidadRoute
   '/switches': typeof StoreSwitchesRoute
   '/teclados': typeof StoreTecladosRoute
+  '/terminos': typeof StoreTerminosRoute
   '/products/$productId': typeof StoreProductsProductIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/panel/': typeof ProtectedPanelIndexRoute
@@ -166,11 +222,19 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof StoreIndexRoute
   '/login': typeof LoginRoute
+  '/tracking': typeof TrackingRoute
   '/accesorios': typeof StoreAccesoriosRoute
   '/cart': typeof StoreCartRoute
+  '/checkout': typeof StoreCheckoutRoute
+  '/contacto': typeof StoreContactoRoute
+  '/devoluciones': typeof StoreDevolucionesRoute
+  '/envios': typeof StoreEnviosRoute
   '/keycaps': typeof StoreKeycapsRoute
+  '/legal': typeof StoreLegalRoute
+  '/privacidad': typeof StorePrivacidadRoute
   '/switches': typeof StoreSwitchesRoute
   '/teclados': typeof StoreTecladosRoute
+  '/terminos': typeof StoreTerminosRoute
   '/products/$productId': typeof StoreProductsProductIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/panel': typeof ProtectedPanelIndexRoute
@@ -189,11 +253,19 @@ export interface FileRoutesById {
   '/_protected': typeof ProtectedRouteRouteWithChildren
   '/_store': typeof StoreRouteRouteWithChildren
   '/login': typeof LoginRoute
+  '/tracking': typeof TrackingRoute
   '/_store/accesorios': typeof StoreAccesoriosRoute
   '/_store/cart': typeof StoreCartRoute
+  '/_store/checkout': typeof StoreCheckoutRoute
+  '/_store/contacto': typeof StoreContactoRoute
+  '/_store/devoluciones': typeof StoreDevolucionesRoute
+  '/_store/envios': typeof StoreEnviosRoute
   '/_store/keycaps': typeof StoreKeycapsRoute
+  '/_store/legal': typeof StoreLegalRoute
+  '/_store/privacidad': typeof StorePrivacidadRoute
   '/_store/switches': typeof StoreSwitchesRoute
   '/_store/teclados': typeof StoreTecladosRoute
+  '/_store/terminos': typeof StoreTerminosRoute
   '/_store/': typeof StoreIndexRoute
   '/_store/products/$productId': typeof StoreProductsProductIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -213,11 +285,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/tracking'
     | '/accesorios'
     | '/cart'
+    | '/checkout'
+    | '/contacto'
+    | '/devoluciones'
+    | '/envios'
     | '/keycaps'
+    | '/legal'
+    | '/privacidad'
     | '/switches'
     | '/teclados'
+    | '/terminos'
     | '/products/$productId'
     | '/api/auth/$'
     | '/panel/'
@@ -234,11 +314,19 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/tracking'
     | '/accesorios'
     | '/cart'
+    | '/checkout'
+    | '/contacto'
+    | '/devoluciones'
+    | '/envios'
     | '/keycaps'
+    | '/legal'
+    | '/privacidad'
     | '/switches'
     | '/teclados'
+    | '/terminos'
     | '/products/$productId'
     | '/api/auth/$'
     | '/panel'
@@ -256,11 +344,19 @@ export interface FileRouteTypes {
     | '/_protected'
     | '/_store'
     | '/login'
+    | '/tracking'
     | '/_store/accesorios'
     | '/_store/cart'
+    | '/_store/checkout'
+    | '/_store/contacto'
+    | '/_store/devoluciones'
+    | '/_store/envios'
     | '/_store/keycaps'
+    | '/_store/legal'
+    | '/_store/privacidad'
     | '/_store/switches'
     | '/_store/teclados'
+    | '/_store/terminos'
     | '/_store/'
     | '/_store/products/$productId'
     | '/api/auth/$'
@@ -280,6 +376,7 @@ export interface RootRouteChildren {
   ProtectedRouteRoute: typeof ProtectedRouteRouteWithChildren
   StoreRouteRoute: typeof StoreRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
+  TrackingRoute: typeof TrackingRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -306,6 +403,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tracking': {
+      id: '/tracking'
+      path: '/tracking'
+      fullPath: '/tracking'
+      preLoaderRoute: typeof TrackingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_store/': {
       id: '/_store/'
       path: '/'
@@ -327,11 +431,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreCartRouteImport
       parentRoute: typeof StoreRouteRoute
     }
+    '/_store/checkout': {
+      id: '/_store/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof StoreCheckoutRouteImport
+      parentRoute: typeof StoreRouteRoute
+    }
+    '/_store/contacto': {
+      id: '/_store/contacto'
+      path: '/contacto'
+      fullPath: '/contacto'
+      preLoaderRoute: typeof StoreContactoRouteImport
+      parentRoute: typeof StoreRouteRoute
+    }
+    '/_store/devoluciones': {
+      id: '/_store/devoluciones'
+      path: '/devoluciones'
+      fullPath: '/devoluciones'
+      preLoaderRoute: typeof StoreDevolucionesRouteImport
+      parentRoute: typeof StoreRouteRoute
+    }
+    '/_store/envios': {
+      id: '/_store/envios'
+      path: '/envios'
+      fullPath: '/envios'
+      preLoaderRoute: typeof StoreEnviosRouteImport
+      parentRoute: typeof StoreRouteRoute
+    }
     '/_store/keycaps': {
       id: '/_store/keycaps'
       path: '/keycaps'
       fullPath: '/keycaps'
       preLoaderRoute: typeof StoreKeycapsRouteImport
+      parentRoute: typeof StoreRouteRoute
+    }
+    '/_store/legal': {
+      id: '/_store/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof StoreLegalRouteImport
+      parentRoute: typeof StoreRouteRoute
+    }
+    '/_store/privacidad': {
+      id: '/_store/privacidad'
+      path: '/privacidad'
+      fullPath: '/privacidad'
+      preLoaderRoute: typeof StorePrivacidadRouteImport
       parentRoute: typeof StoreRouteRoute
     }
     '/_store/switches': {
@@ -346,6 +492,13 @@ declare module '@tanstack/react-router' {
       path: '/teclados'
       fullPath: '/teclados'
       preLoaderRoute: typeof StoreTecladosRouteImport
+      parentRoute: typeof StoreRouteRoute
+    }
+    '/_store/terminos': {
+      id: '/_store/terminos'
+      path: '/terminos'
+      fullPath: '/terminos'
+      preLoaderRoute: typeof StoreTerminosRouteImport
       parentRoute: typeof StoreRouteRoute
     }
     '/_protected/panel/': {
@@ -468,9 +621,16 @@ const ProtectedRouteRouteWithChildren = ProtectedRouteRoute._addFileChildren(
 interface StoreRouteRouteChildren {
   StoreAccesoriosRoute: typeof StoreAccesoriosRoute
   StoreCartRoute: typeof StoreCartRoute
+  StoreCheckoutRoute: typeof StoreCheckoutRoute
+  StoreContactoRoute: typeof StoreContactoRoute
+  StoreDevolucionesRoute: typeof StoreDevolucionesRoute
+  StoreEnviosRoute: typeof StoreEnviosRoute
   StoreKeycapsRoute: typeof StoreKeycapsRoute
+  StoreLegalRoute: typeof StoreLegalRoute
+  StorePrivacidadRoute: typeof StorePrivacidadRoute
   StoreSwitchesRoute: typeof StoreSwitchesRoute
   StoreTecladosRoute: typeof StoreTecladosRoute
+  StoreTerminosRoute: typeof StoreTerminosRoute
   StoreIndexRoute: typeof StoreIndexRoute
   StoreProductsProductIdRoute: typeof StoreProductsProductIdRoute
 }
@@ -478,9 +638,16 @@ interface StoreRouteRouteChildren {
 const StoreRouteRouteChildren: StoreRouteRouteChildren = {
   StoreAccesoriosRoute: StoreAccesoriosRoute,
   StoreCartRoute: StoreCartRoute,
+  StoreCheckoutRoute: StoreCheckoutRoute,
+  StoreContactoRoute: StoreContactoRoute,
+  StoreDevolucionesRoute: StoreDevolucionesRoute,
+  StoreEnviosRoute: StoreEnviosRoute,
   StoreKeycapsRoute: StoreKeycapsRoute,
+  StoreLegalRoute: StoreLegalRoute,
+  StorePrivacidadRoute: StorePrivacidadRoute,
   StoreSwitchesRoute: StoreSwitchesRoute,
   StoreTecladosRoute: StoreTecladosRoute,
+  StoreTerminosRoute: StoreTerminosRoute,
   StoreIndexRoute: StoreIndexRoute,
   StoreProductsProductIdRoute: StoreProductsProductIdRoute,
 }
@@ -493,6 +660,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProtectedRouteRoute: ProtectedRouteRouteWithChildren,
   StoreRouteRoute: StoreRouteRouteWithChildren,
   LoginRoute: LoginRoute,
+  TrackingRoute: TrackingRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

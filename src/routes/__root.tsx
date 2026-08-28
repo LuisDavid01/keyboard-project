@@ -24,6 +24,7 @@ const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getIte
 export const Route = createRootRouteWithContext<MyRouterContext>()({
 	head: () => ({
 		meta: [
+
 			{
 				charSet: 'utf-8',
 			},
@@ -32,10 +33,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				content: 'width=device-width, initial-scale=1',
 			},
 			{
-				title: 'CKB Company',
+				title: 'The Keyboard Vault',
 			},
 		],
 		links: [
+			{ rel: "icon", href: "/favicon.ico", type:"image/x-icon" },
 			{
 				rel: 'stylesheet',
 				href: appCss,
@@ -61,6 +63,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<head>
 				<script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
 				<HeadContent />
+				<link rel="preconnect" href="https://challenges.cloudflare.com" />
+				<script
+					src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+					async
+					defer
+				></script>
 			</head>
 			<body className="font-sans antialiased bg-background">
 				<TooltipProvider>

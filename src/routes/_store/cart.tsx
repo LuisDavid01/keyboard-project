@@ -173,8 +173,8 @@ function CartPage() {
 								El envío se calcula en el siguiente paso.
 							</p>
 
-							<Button className="w-full mt-2" size="lg">
-								Finalizar compra
+							<Button className="w-full mt-2" size="lg" asChild>
+								<Link to="/checkout">Finalizar compra</Link>
 							</Button>
 						</CardContent>
 					</Card>

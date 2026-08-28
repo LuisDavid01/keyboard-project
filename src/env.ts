@@ -5,8 +5,10 @@ export const env = createEnv({
   server: {
     SERVER_URL: z.string().url().optional(),
 	DATABASE_URL: z.string(),
-  },
-
+	SHIPPING_JWT_SECRET: z.string(),
+	RESEND_API_KEY: z.string(),
+	TURNSTILE_SECRET_KEY: z.string(),
+  }, 
   /**
    * The prefix that client-side variables must have. This is enforced both at
    * a type-level and at runtime.
@@ -15,6 +17,7 @@ export const env = createEnv({
 
   client: {
     VITE_APP_TITLE: z.string().min(1).optional(),
+	VITE_TURNSTILE_KEY: z.string().optional(),
   },
 
   /**

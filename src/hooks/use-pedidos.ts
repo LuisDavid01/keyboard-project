@@ -13,10 +13,10 @@ export function usePedidos(search?: string, estado?: number) {
 	})
 }
 
-export function usePedidoById(id: string) {
+export function usePedidoById(id: string, token?: string) {
 	return useQuery({
-		queryKey: ["pedidos", id],
-		queryFn: () => getPedidoById({ data: { id } }),
+		queryKey: ["pedidos", id, token],
+		queryFn: () => getPedidoById({ data: { id, token } }),
 		enabled: !!id,
 	})
 }

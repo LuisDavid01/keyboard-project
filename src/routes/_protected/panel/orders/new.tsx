@@ -30,6 +30,8 @@ function RouteComponent() {
 	const { data: proveedores = [] } = useProveedores()
 	const { data: categorias = [] } = useCategorias()
 
+	const [primerNombre, setPrimerNombre] = useState("")
+	const [apellidos, setApellidos] = useState("")
 	const [contacto, setContacto] = useState("")
 	const [direccion, setDireccion] = useState("")
 	const [telefono, setTelefono] = useState("")
@@ -98,8 +100,16 @@ function RouteComponent() {
 	const totalCalc = Math.round(subtotal * 1.13 * 100) / 100
 
 	const handleSubmit = () => {
-		if (!contacto.trim() || !direccion.trim() || !telefono.trim()) {
-			toast.error("Completa contacto, dirección y teléfono")
+		if (!primerNombre.trim() || !apellidos.trim()) {
+			toast.error("Completa primer nombre y apellidos")
+			return
+		}
+		if (!contacto.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto.trim())) {
+			toast.error("Ingresa un email válido")
+			return
+		}
+		if (!direccion.trim() || !telefono.trim()) {
+			toast.error("Completa dirección y teléfono")
 			return
 		}
 		if (!provincia.trim() || !canton.trim()) {
@@ -118,7 +128,9 @@ function RouteComponent() {
 		createMutation.mutate(
 			{
 				data: {
-					contacto: contacto.trim(),
+					primerNombre: primerNombre.trim(),
+					apellidos: apellidos.trim(),
+					contacto: contacto.trim().toLowerCase(),
 					direccion: direccion.trim(),
 					telefono: telefono.trim(),
 					provincia: provincia.trim(),
@@ -145,9 +157,19 @@ function RouteComponent() {
 				<div className="flex flex-col gap-6">
 					<div className="rounded-lg border p-4 flex flex-col gap-4">
 						<h2 className="text-sm font-semibold">Datos de contacto</h2>
+						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+							<div className="flex flex-col gap-1.5">
+								<Label htmlFor="primerNombre">Primer nombre *</Label>
+								<Input id="primerNombre" value={primerNombre} onChange={(e) => setPrimerNombre(e.target.value)} placeholder="Juan" />
+							</div>
+							<div className="flex flex-col gap-1.5">
+								<Label htmlFor="apellidos">Apellidos *</Label>
+								<Input id="apellidos" value={apellidos} onChange={(e) => setApellidos(e.target.value)} placeholder="Pérez García" />
+							</div>
+						</div>
 						<div className="flex flex-col gap-1.5">
-							<Label htmlFor="contacto">Contacto</Label>
-							<Input id="contacto" value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="Nombre / email del comprador" />
+							<Label htmlFor="contacto">Email *</Label>
+							<Input id="contacto" type="email" value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="correo@ejemplo.com" autoComplete="email" />
 						</div>
 						<div className="flex flex-col gap-1.5">
 							<Label htmlFor="direccion">Dirección</Label>

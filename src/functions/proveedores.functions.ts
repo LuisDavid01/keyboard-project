@@ -60,6 +60,8 @@ export const createProveedor = createServerFn({ method: "POST" })
 		}) => data,
 	)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		const [row] = await db.insert(proveedoresEnvios).values(data).returning()
 		return row
 	})
@@ -76,6 +78,8 @@ export const updateProveedor = createServerFn({ method: "POST" })
 		}) => data,
 	)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		const { id, ...fields } = data
 		const [row] = await db
 			.update(proveedoresEnvios)
@@ -91,6 +95,8 @@ export const updateProveedor = createServerFn({ method: "POST" })
 export const deleteProveedor = createServerFn({ method: "POST" })
 	.validator((data: { id: number }) => data)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		await db.delete(proveedoresEnvios).where(eq(proveedoresEnvios.id, data.id))
 		return { success: true }
 	})

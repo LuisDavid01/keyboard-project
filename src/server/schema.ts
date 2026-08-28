@@ -171,7 +171,7 @@ export const productos = pgTable("productos", {
 		.references(() => categorias.id, { onDelete: "cascade" }),
 	cantidad: integer("cantidad"),
 	precio: numeric("precio", { precision: 10, scale: 2 }).notNull(),
-	pesoEstimado: integer("peso_estimado").notNull().default(0),
+	pesoEstimado: integer("peso_estimado").notNull().default(1),
 	tipoProducto: integer("tipo_producto").notNull().default(1)
 		.references(() => productoTipos.id, { onDelete: "cascade" }),
 	activo: boolean("activo").default(true).notNull(),
@@ -232,6 +232,8 @@ export const pedidos = pgTable("pedidos", {
 	estado: integer("estado").notNull().default(1),
 	activo: boolean("activo").default(true).notNull(),
 	contacto: text("contact").notNull(),
+	primerNombre: text("primer_nombre").notNull().default('Necesita primer nombre'),
+	apellidos: text("apellidos").notNull().default('Necesita apellidos'),
 	direccion: text("direccion").notNull(),
 	telefono: text("telefono").notNull(),
 	methodo: text("methodo").notNull().default('simpe'),
@@ -290,3 +292,14 @@ export const pedidosRelations = defineRelations({ pedidos, pedidoProductos, pedi
 		}),
 	},
 }));
+
+
+export const newsletterContacts = pgTable("newsletter_contacts", {
+	id: text("id").primaryKey(),
+	email: text("email").notNull().unique(),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+	updatedAt: timestamp("updated_at")
+		.defaultNow()
+		.$onUpdate(() => /* @__PURE__ */ new Date())
+		.notNull(),
+});

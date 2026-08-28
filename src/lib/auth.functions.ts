@@ -20,7 +20,7 @@ export const ensureSession = createServerFn({ method: "GET" }).handler(async () 
     return session;
 });
 
-export const ensuereRole = createServerFn({ method: "GET" })
+export const ensureRole = createServerFn({ method: "GET" })
 .validator((data: { checkrole: string }) => data)
 .handler(async ({data}) => {
     const headers = getRequestHeaders();
@@ -39,3 +39,6 @@ export const ensuereRole = createServerFn({ method: "GET" })
 
     return session;
 });
+
+// alias compat — corregir typo histórico
+export const ensuereRole = ensureRole;

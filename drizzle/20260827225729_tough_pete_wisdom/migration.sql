@@ -1,0 +1,1 @@
+ALTER TABLE "productos" ALTER COLUMN "peso_estimado" SET DEFAULT 1;

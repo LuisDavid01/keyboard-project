@@ -14,6 +14,12 @@ export const Route = createFileRoute('/_protected')({
 				search: { redirect: location.href },
 			});
 		}
+		if (session.user.role !== "admin") {
+			throw redirect({
+				to: "/login",
+				search: { redirect: location.href },
+			});
+		}
 		return { user: session.user };
 	},
 	component: () => (

@@ -19,6 +19,8 @@ function RouteComponent() {
 	const { data: pedido, isLoading, isError, error } = usePedidoById(orderId)
 	const updateMutation = useUpdatePedido()
 
+	const [primerNombre, setPrimerNombre] = useState("")
+	const [apellidos, setApellidos] = useState("")
 	const [contacto, setContacto] = useState("")
 	const [direccion, setDireccion] = useState("")
 	const [telefono, setTelefono] = useState("")
@@ -28,6 +30,8 @@ function RouteComponent() {
 
 	useEffect(() => {
 		if (pedido) {
+			setPrimerNombre((pedido as any).primerNombre ?? "")
+			setApellidos((pedido as any).apellidos ?? "")
 			setContacto(pedido.contacto)
 			setDireccion(pedido.direccion)
 			setTelefono(pedido.telefono)
@@ -46,12 +50,20 @@ function RouteComponent() {
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault()
+		if (!primerNombre.trim() || !apellidos.trim()) {
+			toast.error("Primer nombre y apellidos son requeridos")
+			return
+		}
+		if (!contacto.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto.trim())) {
+			toast.error("Email inválido")
+			return
+		}
 		if (!provincia.trim() || !canton.trim()) {
 			toast.error("Provincia y cantón son requeridos")
 			return
 		}
 		updateMutation.mutate(
-			{ data: { id: orderId, contacto, direccion, telefono, provincia, canton, estado } },
+			{ data: { id: orderId, primerNombre: primerNombre.trim(), apellidos: apellidos.trim(), contacto: contacto.trim().toLowerCase(), direccion, telefono, provincia, canton, estado } },
 			{
 				onSuccess: () => {
 					toast.success("Orden actualizada")
@@ -100,9 +112,20 @@ function RouteComponent() {
 				<div className="rounded-lg border p-4 flex flex-col gap-4">
 					<h2 className="text-sm font-semibold">Datos editables</h2>
 
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="primerNombre">Primer nombre *</Label>
+							<Input id="primerNombre" value={primerNombre} onChange={(e) => setPrimerNombre(e.target.value)} placeholder="Juan" />
+						</div>
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="apellidos">Apellidos *</Label>
+							<Input id="apellidos" value={apellidos} onChange={(e) => setApellidos(e.target.value)} placeholder="Pérez García" />
+						</div>
+					</div>
+
 					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="contacto">Contacto</Label>
-						<Input id="contacto" value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="Contacto" />
+						<Label htmlFor="contacto">Email *</Label>
+						<Input id="contacto" type="email" value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="correo@ejemplo.com" autoComplete="email" />
 					</div>
 
 					<div className="flex flex-col gap-1.5">

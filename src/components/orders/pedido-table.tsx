@@ -21,7 +21,10 @@ export function PedidoTable({ pedidos }: PedidoTableProps) {
 							Estado
 						</th>
 						<th className="h-9 px-3 text-left align-middle font-medium text-muted-foreground">
-							Contacto
+							Cliente
+						</th>
+						<th className="h-9 px-3 text-left align-middle font-medium text-muted-foreground">
+							Email
 						</th>
 						<th className="h-9 px-3 text-left align-middle font-medium text-muted-foreground">
 							Dirección
@@ -49,7 +52,8 @@ export function PedidoTable({ pedidos }: PedidoTableProps) {
 									{PEDIDO_ESTADOS[ped.estado as keyof typeof PEDIDO_ESTADOS] ?? ped.estado}
 								</span>
 							</td>
-							<td className="p-3 align-middle">{ped.contacto}</td>
+							<td className="p-3 align-middle">{ped.primerNombre} {ped.apellidos}</td>
+							<td className="p-3 align-middle max-w-[160px] truncate">{ped.contacto}</td>
 							<td className="p-3 align-middle max-w-[150px] truncate text-muted-foreground">
 								{ped.direccion}
 							</td>

@@ -14,7 +14,9 @@ export interface PedidoRow {
 	id: string
 	estado: PedidoEstado
 	activo: boolean
-	contacto: string
+	contacto: string // email
+	primerNombre: string
+	apellidos: string
 	direccion: string
 	telefono: string
 	provincia: string
@@ -33,18 +35,23 @@ export interface PedidoDetalle extends PedidoRow {
 }
 
 export interface CreatePedidoInput {
-	contacto: string
+	primerNombre: string
+	apellidos: string
+	contacto: string // email
 	direccion: string
 	telefono: string
 	provincia: string
 	canton: string
 	proveedorId: number
 	productos: { productoId: number; cantidad: number }[]
+	turnstileToken: string
 }
 
 export interface UpdatePedidoInput {
 	id: string
-	contacto?: string
+	primerNombre?: string
+	apellidos?: string
+	contacto?: string // email
 	direccion?: string
 	telefono?: string
 	provincia?: string

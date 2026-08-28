@@ -24,6 +24,7 @@ export const getProductos = createServerFn({ method: "GET" })
 				precio: productos.precio,
 				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
+				pesoEstimado: productos.pesoEstimado,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
 				categoriaNombre: categorias.nombre,
@@ -112,6 +113,8 @@ export const createProducto = createServerFn({ method: "POST" })
 		}) => data,
 	)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		const { imagenes, ...rest } = data
 		// Para Group Buy (1) y Pre-orden (3) cantidad es null; para Disponible (2) es requerida
 		const producto: typeof productos.$inferInsert = {
@@ -153,6 +156,8 @@ export const updateProducto = createServerFn({ method: "POST" })
 		}) => data,
 	)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		const { id, imagenes, ...fields } = data
 		// Normalizar cantidad según tipoProducto si viene cantidad
 		if (fields.tipoProducto !== undefined && [1, 3].includes(fields.tipoProducto)) {
@@ -223,6 +228,8 @@ export const updateProducto = createServerFn({ method: "POST" })
 export const deleteProducto = createServerFn({ method: "POST" })
 	.validator((data: { id: number }) => data)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		await db.delete(productos).where(eq(productos.id, data.id))
 		return { success: true }
 	})
@@ -265,6 +272,7 @@ export const getProductosPaginados = createServerFn({ method: "GET" })
 				precio: productos.precio,
 				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
+				pesoEstimado: productos.pesoEstimado,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
 				categoriaNombre: categorias.nombre,

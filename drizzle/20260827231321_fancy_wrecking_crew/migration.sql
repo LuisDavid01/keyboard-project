@@ -1,0 +1,2 @@
+ALTER TABLE "pedidos" ADD COLUMN "primer_nombre" text DEFAULT 'Necesita primer nombre' NOT NULL;--> statement-breakpoint
+ALTER TABLE "pedidos" ADD COLUMN "apellidos" text DEFAULT 'Necesita apellidos' NOT NULL;

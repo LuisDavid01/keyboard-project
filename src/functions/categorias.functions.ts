@@ -34,6 +34,8 @@ export const getCategoriaById = createServerFn({ method: "GET" })
 export const createCategoria = createServerFn({ method: "POST" })
 	.validator((data: { nombre: string }) => data)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		const [row] = await db
 			.insert(categorias)
 			.values({ nombre: data.nombre })
@@ -44,6 +46,8 @@ export const createCategoria = createServerFn({ method: "POST" })
 export const updateCategoria = createServerFn({ method: "POST" })
 	.validator((data: { id: number; nombre: string }) => data)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		const [row] = await db
 			.update(categorias)
 			.set({ nombre: data.nombre })
@@ -59,6 +63,8 @@ export const updateCategoria = createServerFn({ method: "POST" })
 export const deleteCategoria = createServerFn({ method: "POST" })
 	.validator((data: { id: number }) => data)
 	.handler(async ({ data }) => {
+		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
+		await requireAdminSession()
 		await db.delete(categorias).where(eq(categorias.id, data.id))
 		return { success: true }
 	})

@@ -1,11 +1,31 @@
+import type { ProductoTipoId } from "#/constants/product-tipos"
+
+export interface ProductoOpcionValor {
+	id: number
+	valor: string
+	orden: number
+	activo: boolean
+	cantidad: number | null
+	precioExtra: string
+}
+
+export interface ProductoOpcion {
+	id: number
+	nombre: string
+	required: boolean
+	orden: number
+	valores: ProductoOpcionValor[]
+}
+
 export interface Product {
 	id: string
 	name: string
 	price: number
+	priceMin?: number | null
+	priceMax?: number | null
 	status: string
 	image: string
 	slug: string
-	cantidad?: number | null
 	tipoProducto?: ProductoTipoId
 }
 
@@ -14,8 +34,6 @@ export interface ProductImage {
 	imagen: string
 }
 
-import type { ProductoTipoId } from "#/constants/product-tipos"
-
 export interface ProductRow {
 	id: number
 	nombre: string
@@ -23,12 +41,29 @@ export interface ProductRow {
 	destacado: boolean
 	categoria: number
 	precio: string
-	cantidad: number | null
-	tipoProducto: ProductoTipoId
+	tipoProducto: ProductoTipoId | number
 	createdAt: Date
 	updatedAt: Date
 	categoriaNombre: string
 	imagenes?: ProductImage[]
+	opciones?: ProductoOpcion[]
+	precioMin?: string
+	precioMax?: string
+}
+
+export interface CreateProductoOpcionValorInput {
+	valor: string
+	orden?: number
+	activo?: boolean
+	cantidad?: number | null
+	precioExtra?: string
+}
+
+export interface CreateProductoOpcionInput {
+	nombre: string
+	required?: boolean
+	orden?: number
+	valores: CreateProductoOpcionValorInput[]
 }
 
 export interface CreateProductInput {
@@ -37,9 +72,9 @@ export interface CreateProductInput {
 	destacado: boolean
 	categoria: number
 	precio: string
-	cantidad?: number | null
 	tipoProducto: ProductoTipoId
-	imagenes: string[]
+	imagenes: { id?: number; imagen: string }[]
+	opciones: CreateProductoOpcionInput[]
 }
 
 export interface UpdateProductInput {
@@ -49,7 +84,7 @@ export interface UpdateProductInput {
 	destacado?: boolean
 	categoria?: number
 	precio?: string
-	cantidad?: number | null
 	tipoProducto?: ProductoTipoId
 	imagenes?: { id?: number; imagen: string }[]
+	opciones?: CreateProductoOpcionInput[]
 }

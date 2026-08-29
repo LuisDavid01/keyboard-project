@@ -5,7 +5,8 @@ import { useCart } from "#/context/cart-context"
 import { useCreatePedido } from "#/hooks/use-pedidos"
 import { useProveedores } from "#/hooks/use-proveedores"
 import { useProductos } from "#/hooks/use-productos"
-import { PROVINCIAS, CANTONES_BY_PROVINCIA, type Provincia } from "#/constants/provincias"
+import { PROVINCIAS, CANTONES_BY_PROVINCIA  } from "#/constants/provincias"
+import type {Provincia} from "#/constants/provincias";
 import { SinpeSuccessDialog } from "#/components/checkout/sinpe-success-dialog"
 import { Turnstile } from "#/components/Turnstile"
 import { Button } from "#/components/ui/button"
@@ -164,7 +165,11 @@ function CheckoutPage() {
 					provincia: provincia.trim(),
 					canton: canton.trim(),
 					proveedorId,
-					productos: items.map((i) => ({ productoId: Number(i.id), cantidad: i.quantity })),
+					productos: items.map((i) => ({
+						productoId: i.productoId,
+						seleccion: i.seleccion.map((s) => s.valorId),
+						cantidad: i.quantity,
+					})),
 					turnstileToken,
 				},
 			},
@@ -261,7 +266,7 @@ function CheckoutPage() {
 										onChange={(e) => setCanton(e.target.value)}
 										className="h-7 w-full rounded-md border border-input bg-input/20 px-2 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
 									>
-										{(CANTONES_BY_PROVINCIA[provincia] ?? []).map((c) => (
+										{(CANTONES_BY_PROVINCIA[provincia]).map((c) => (
 											<option key={c} value={c}>
 												{c}
 											</option>
@@ -306,6 +311,9 @@ function CheckoutPage() {
 									</div>
 									<div className="flex flex-1 flex-col min-w-0">
 										<p className="text-sm font-medium truncate">{item.name}</p>
+										{item.opcionesDetalle && (
+											<p className="text-xs text-muted-foreground truncate">{item.opcionesDetalle}</p>
+										)}
 										<p className="text-xs text-muted-foreground">x{item.quantity} · {formatCrc(item.price)} c/u</p>
 									</div>
 									<p className="text-sm font-medium shrink-0">{formatCrc(item.price * item.quantity)}</p>

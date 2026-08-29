@@ -49,7 +49,7 @@ export function PedidoTable({ pedidos }: PedidoTableProps) {
 							<td className="p-3 align-middle font-mono text-[0.65rem]">{ped.id.slice(0, 8)}…</td>
 							<td className="p-3 align-middle">
 								<span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[0.65rem] font-medium">
-									{PEDIDO_ESTADOS[ped.estado as keyof typeof PEDIDO_ESTADOS] ?? ped.estado}
+									{PEDIDO_ESTADOS[ped.estado]}
 								</span>
 							</td>
 							<td className="p-3 align-middle">{ped.primerNombre} {ped.apellidos}</td>

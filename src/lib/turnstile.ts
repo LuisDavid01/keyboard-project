@@ -10,6 +10,7 @@ export async function verifyTurnstile(token: string): Promise<boolean> {
 			method: "POST",
 			body: form,
 		})
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- res.json() is unknown, need cast for property access
 		const data = (await res.json()) as { success: boolean; "error-codes"?: string[] }
 		if (!data.success) {
 			console.log("[turnstile] verify failed:", data["error-codes"])

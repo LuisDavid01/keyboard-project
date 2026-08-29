@@ -1,11 +1,23 @@
 import { createServerFn } from "@tanstack/react-start"
 import { db } from "#/server/db"
-import { productos, categorias, imgProductos } from "#/server/schema"
+import {
+	productos,
+	categorias,
+	imgProductos,
+	productoOpciones,
+} from "#/server/schema"
+import { z } from "zod"
+import { productCreateSchema, productUpdateSchema, getProductosPaginadosSchema } from "#/schemas/producto.schema"
 import { eq, like, asc, and, inArray, count } from "drizzle-orm"
 
+// ---- queries ----
+
 export const getProductos = createServerFn({ method: "GET" })
-	.validator((data: { search?: string; categoria?: number }) => data)
+	.validator((data) => z.object({ search: z.string().optional(), categoria: z.number().int().optional() }).parse(data))
 	.handler(async ({ data }) => {
+		const { calcularRango, cargarOpcionesDeProductos } = await import(
+			"#/server/productos.server"
+		)
 		const conditions = []
 		if (data.search) {
 			conditions.push(like(productos.nombre, `%${data.search}%`))
@@ -14,7 +26,7 @@ export const getProductos = createServerFn({ method: "GET" })
 			conditions.push(eq(productos.categoria, data.categoria))
 		}
 
-		return db
+		const rows = await db
 			.select({
 				id: productos.id,
 				nombre: productos.nombre,
@@ -22,7 +34,6 @@ export const getProductos = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
-				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
 				pesoEstimado: productos.pesoEstimado,
 				createdAt: productos.createdAt,
@@ -33,10 +44,20 @@ export const getProductos = createServerFn({ method: "GET" })
 			.innerJoin(categorias, eq(productos.categoria, categorias.id))
 			.where(conditions.length ? and(...conditions) : undefined)
 			.orderBy(asc(productos.nombre))
+
+		const opcionesMap = await cargarOpcionesDeProductos(rows.map((r) => r.id))
+		return rows.map((r) => {
+			const opciones = opcionesMap.get(r.id) ?? []
+			const rango = calcularRango(r.precio, opciones)
+			return { ...r, opciones, ...rango }
+		})
 	})
 
 export const getProductosDestacados = createServerFn({ method: "GET" })
 	.handler(async () => {
+		const { calcularRango, cargarOpcionesDeProductos } = await import(
+			"#/server/productos.server"
+		)
 		const rows = await db
 			.select({
 				id: productos.id,
@@ -50,6 +71,8 @@ export const getProductosDestacados = createServerFn({ method: "GET" })
 			.where(eq(productos.destacado, true))
 			.orderBy(asc(productos.nombre))
 
+		const opcionesMap = await cargarOpcionesDeProductos(rows.map((r) => r.id))
+
 		const productosConImagen = await Promise.all(
 			rows.map(async (prod) => {
 				const imgs = await db
@@ -57,7 +80,9 @@ export const getProductosDestacados = createServerFn({ method: "GET" })
 					.from(imgProductos)
 					.where(eq(imgProductos.productoId, prod.id))
 					.limit(1)
-				return { ...prod, imagen: imgs[0]?.imagen ?? null }
+				const opciones = opcionesMap.get(prod.id) ?? []
+				const rango = calcularRango(prod.precio, opciones)
+				return { ...prod, imagen: imgs[0]?.imagen ?? null, ...rango }
 			}),
 		)
 
@@ -65,8 +90,11 @@ export const getProductosDestacados = createServerFn({ method: "GET" })
 	})
 
 export const getProductoById = createServerFn({ method: "GET" })
-	.validator((data: { id: number }) => data)
+	.validator((data) => z.object({ id: z.number().int().positive() }).parse(data))
 	.handler(async ({ data }) => {
+		const { calcularRango, cargarOpcionesDeProductos } = await import(
+			"#/server/productos.server"
+		)
 		const [row] = await db
 			.select({
 				id: productos.id,
@@ -75,8 +103,8 @@ export const getProductoById = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
-				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
+				pesoEstimado: productos.pesoEstimado,
 				createdAt: productos.createdAt,
 				updatedAt: productos.updatedAt,
 				categoriaNombre: categorias.nombre,
@@ -85,7 +113,7 @@ export const getProductoById = createServerFn({ method: "GET" })
 			.innerJoin(categorias, eq(productos.categoria, categorias.id))
 			.where(eq(productos.id, data.id))
 			.limit(1)
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- row is undefined when no rows match
+		 
 		if (!row) {
 			throw new Error("Producto no encontrado")
 		}
@@ -96,90 +124,100 @@ export const getProductoById = createServerFn({ method: "GET" })
 			.where(eq(imgProductos.productoId, data.id))
 			.orderBy(asc(imgProductos.id))
 
-		return { ...row, imagenes }
+		const opcionesMap = await cargarOpcionesDeProductos([data.id])
+		const opciones = opcionesMap.get(data.id) ?? []
+		const rango = calcularRango(row.precio, opciones)
+
+		return { ...row, imagenes, opciones, ...rango }
 	})
 
+// ---- mutations ----
+
 export const createProducto = createServerFn({ method: "POST" })
-	.validator(
-		(data: {
-			nombre: string
-			descripcion: string
-			destacado: boolean
-			categoria: number
-			precio: string
-			cantidad?: number | null
-			tipoProducto: number
-			imagenes: string[]
-		}) => data,
-	)
+	.validator((data) => productCreateSchema.parse(data))
 	.handler(async ({ data }) => {
 		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
 		await requireAdminSession()
-		const { imagenes, ...rest } = data
-		// Para Group Buy (1) y Pre-orden (3) cantidad es null; para Disponible (2) es requerida
+		const { insertarOpciones, round2 } = await import("#/server/productos.server")
+		const { imagenes, opciones, ...rest } = data
+
 		const producto: typeof productos.$inferInsert = {
 			...rest,
-			cantidad: [1, 3].includes(rest.tipoProducto) ? null : (rest.cantidad ?? null),
+			precio: round2(Number(rest.precio)).toFixed(2),
 		}
-		if (producto.tipoProducto === 2) {
-			if (producto.cantidad == null || !Number.isInteger(producto.cantidad) || producto.cantidad < 0) {
-				throw new Error("Cantidad requerida y debe ser entero >= 0 para productos Disponibles")
-			}
-		}
-		const [row] = await db.insert(productos).values(producto).returning()
 
-		const linksValidos = imagenes.filter((img) => img.trim() !== "")
-		if (linksValidos.length > 0) {
-			await db.insert(imgProductos).values(
-				linksValidos.map((imagen) => ({
-					productoId: row.id,
-					imagen,
-				})),
-			)
+		let row: typeof productos.$inferSelect | undefined
+		try {
+			const inserted = await db.insert(productos).values(producto).returning()
+			row = inserted[0]
+			if (!row) throw new Error("Failed to create product")
+
+			const linksValidos = imagenes.filter((img) => img.imagen.trim() !== "")
+			if (linksValidos.length > 0) {
+				await db.insert(imgProductos).values(
+					linksValidos.map((item) => ({
+						productoId: row!.id,
+						imagen: item.imagen,
+					})),
+				)
+			}
+
+			await insertarOpciones(row.id, opciones, rest.tipoProducto)
+		} catch (err) {
+			// compensar: eliminar producto huérfano si se creó (cascada limpia opciones/valores/imágenes)
+			if (row) {
+				try {
+					await db.delete(productos).where(eq(productos.id, row.id))
+				} catch {
+					// ignorar error de compensación
+				}
+			}
+			throw err
 		}
 
 		return row
 	})
 
 export const updateProducto = createServerFn({ method: "POST" })
-	.validator(
-		(data: {
-			id: number
-			nombre?: string
-			descripcion?: string
-			destacado?: boolean
-			categoria?: number
-			precio?: string
-			cantidad?: number | null
-			tipoProducto?: number
-			imagenes?: { id?: number; imagen: string }[]
-		}) => data,
-	)
+	.validator((data) => productUpdateSchema.parse(data))
 	.handler(async ({ data }) => {
 		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
 		await requireAdminSession()
-		const { id, imagenes, ...fields } = data
-		// Normalizar cantidad según tipoProducto si viene cantidad
-		if (fields.tipoProducto !== undefined && [1, 3].includes(fields.tipoProducto)) {
-			// Si cambia a Group Buy / Pre-orden, limpiar stock
-			;(fields as Record<string, unknown>).cantidad = null
-		} else if (fields.cantidad !== undefined && fields.tipoProducto === 2) {
-			if (fields.cantidad == null || !Number.isInteger(fields.cantidad) || fields.cantidad < 0) {
-				throw new Error("Cantidad requerida y debe ser entero >= 0 para productos Disponibles")
+		const { validarOpciones, insertarOpciones, round2 } = await import(
+			"#/server/productos.server"
+		)
+		const { id, imagenes, opciones, ...fields } = data
+
+		const [actual] = await db
+			.select({ id: productos.id, tipoProducto: productos.tipoProducto, precio: productos.precio })
+			.from(productos)
+			.where(eq(productos.id, id))
+			.limit(1)
+		 
+		if (!actual) throw new Error("Producto no encontrado")
+
+		const set: Record<string, unknown> = { ...fields }
+		if (fields.precio !== undefined) {
+			if (isNaN(Number(fields.precio)) || Number(fields.precio) <= 0) {
+				throw new Error("El precio debe ser un número mayor a 0")
 			}
-		} else if (fields.cantidad !== undefined && fields.tipoProducto !== undefined && fields.tipoProducto !== 2) {
-			// Si tipo no es disponible y se envía cantidad, forzar null para 1/3 o permitir 0 para 4
-			if ([1, 3].includes(fields.tipoProducto)) (fields as Record<string, unknown>).cantidad = null
+			set.precio = round2(Number(fields.precio)).toFixed(2)
 		}
+
+		const tipoEfectivo = fields.tipoProducto ?? actual.tipoProducto
+
+		// sincronizar opciones si vienen en el payload (delete + recreate; cascada limpia valores)
+		if (opciones !== undefined) {
+			validarOpciones(opciones, tipoEfectivo)
+		}
+
 		const [row] = await db
 			.update(productos)
-			.set(fields)
+			.set(set)
 			.where(eq(productos.id, id))
 			.returning()
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- row is undefined when no rows match
-		if (!row) {
-			throw new Error("Producto no encontrado")
-		}
+		 
+		if (!row) throw new Error("Producto no encontrado")
 
 		if (imagenes !== undefined) {
 			const linksValidos = imagenes.filter((img) => img.imagen.trim() !== "")
@@ -222,11 +260,16 @@ export const updateProducto = createServerFn({ method: "POST" })
 			}
 		}
 
+		if (opciones !== undefined) {
+			await db.delete(productoOpciones).where(eq(productoOpciones.productoId, id))
+			await insertarOpciones(id, opciones, tipoEfectivo)
+		}
+
 		return row
 	})
 
 export const deleteProducto = createServerFn({ method: "POST" })
-	.validator((data: { id: number }) => data)
+	.validator((data) => z.object({ id: z.number().int().positive() }).parse(data))
 	.handler(async ({ data }) => {
 		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
 		await requireAdminSession()
@@ -235,16 +278,12 @@ export const deleteProducto = createServerFn({ method: "POST" })
 	})
 
 export const getProductosPaginados = createServerFn({ method: "GET" })
-	.validator(
-		(data: {
-			search?: string
-			categoriaIds?: number[]
-			page?: number
-			pageSize?: number
-		}) => data,
-	)
+	.validator((data) => getProductosPaginadosSchema.parse(data))
 	.handler(async ({ data }) => {
-		const page = data.page ?? 1
+		const { calcularRango, cargarOpcionesDeProductos } = await import(
+			"#/server/productos.server"
+		)
+		const page = data.page
 		const pageSize = data.pageSize
 		const offset = pageSize ? (page - 1) * pageSize : undefined
 
@@ -257,10 +296,11 @@ export const getProductosPaginados = createServerFn({ method: "GET" })
 		}
 		const where = conditions.length ? and(...conditions) : undefined
 
-		const [{ total }] = await db
+		const _countResult = await db
 			.select({ total: count() })
 			.from(productos)
 			.where(where)
+		const total = _countResult[0]?.total ?? 0
 
 		const query = db
 			.select({
@@ -270,7 +310,6 @@ export const getProductosPaginados = createServerFn({ method: "GET" })
 				destacado: productos.destacado,
 				categoria: productos.categoria,
 				precio: productos.precio,
-				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
 				pesoEstimado: productos.pesoEstimado,
 				createdAt: productos.createdAt,
@@ -286,6 +325,8 @@ export const getProductosPaginados = createServerFn({ method: "GET" })
 			? await query.limit(pageSize).offset(offset ?? 0)
 			: await query
 
+		const opcionesMap = await cargarOpcionesDeProductos(rows.map((r) => r.id))
+
 		const items = await Promise.all(
 			rows.map(async (prod) => {
 				const imgs = await db
@@ -293,7 +334,9 @@ export const getProductosPaginados = createServerFn({ method: "GET" })
 					.from(imgProductos)
 					.where(eq(imgProductos.productoId, prod.id))
 					.limit(1)
-				return { ...prod, imagen: imgs[0]?.imagen ?? null }
+				const opciones = opcionesMap.get(prod.id) ?? []
+				const rango = calcularRango(prod.precio, opciones)
+				return { ...prod, imagen: imgs[0]?.imagen ?? null, opciones, ...rango }
 			}),
 		)
 

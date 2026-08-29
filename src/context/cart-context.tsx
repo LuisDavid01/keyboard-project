@@ -1,18 +1,35 @@
 import { createContext, useContext, useReducer, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import type { Product } from '#/types/product'
 
-export interface CartItem extends Product {
+export interface CartSelectionItem {
+	opcionId: number
+	valorId: number
+}
+
+export interface CartItem {
+	id: string
+	productoId: number
+	name: string
+	price: number
+	image: string
+	status: string
+	tipoProducto: number
+	seleccion: CartSelectionItem[]
+	opcionesDetalle: string
+	// límite de stock de la selección: mín(cantidades no-null de los valores); null = ilimitado
+	maxCantidad: number | null
 	quantity: number
 }
+
+export type CartItemInput = Omit<CartItem, 'quantity'>
 
 interface CartState {
 	items: CartItem[]
 }
 
 type CartAction =
-	| { type: 'ADD_ITEM'; payload: Product; quantity: number }
+	| { type: 'ADD_ITEM'; payload: CartItemInput; quantity: number }
 	| { type: 'REMOVE_ITEM'; id: string }
 	| { type: 'UPDATE_QUANTITY'; id: string; quantity: number }
 	| { type: 'CLEAR_CART' }
@@ -22,7 +39,7 @@ interface CartContextValue extends CartState {
 	subtotal: number
 	iva: number
 	total: number
-	addItem: (product: Product, quantity?: number) => void
+	addItem: (item: CartItemInput, quantity?: number) => void
 	removeItem: (id: string) => void
 	updateQuantity: (id: string, quantity: number) => void
 	clearCart: () => void
@@ -40,11 +57,18 @@ function loadCart(): CartState {
 		if (!raw) return { items: [] }
 		const parsed = JSON.parse(raw) as CartState
 		if (Array.isArray(parsed.items)) {
-			// normalizar cantidad/tipoProducto a number si vienen como string
+			// normalizar campos numéricos si vienen como string
 			const normalized = parsed.items.map((it) => ({
 				...it,
-				cantidad: it.cantidad != null ? Number(it.cantidad) : it.cantidad,
-				tipoProducto: it.tipoProducto != null ? Number(it.tipoProducto) : it.tipoProducto,
+				productoId: Number(it.productoId),
+				price: Number(it.price),
+				tipoProducto: Number(it.tipoProducto),
+				maxCantidad: it.maxCantidad != null ? Number(it.maxCantidad) : null,
+				quantity: Number(it.quantity),
+				seleccion: it.seleccion.map((s) => ({
+					opcionId: Number(s.opcionId),
+					valorId: Number(s.valorId),
+				})),
 			})) as CartItem[]
 			return { items: normalized }
 		}
@@ -63,36 +87,38 @@ function saveCart(state: CartState) {
 	}
 }
 
-function getStockLimit(item: Product): number | null {
-	if (Number(item.tipoProducto) === 2 && item.cantidad != null) {
-		const n = Number(item.cantidad)
-		return isNaN(n) ? null : n
+function clampQty(item: CartItemInput | CartItem, quantity: number): number {
+	if (item.maxCantidad != null) {
+		return Math.max(1, Math.min(quantity, item.maxCantidad))
 	}
-	return null
+	return Math.max(1, quantity)
 }
 
 function cartReducer(state: CartState, action: CartAction): CartState {
 	switch (action.type) {
 		case 'ADD_ITEM': {
-			const limit = getStockLimit(action.payload)
-			const existing = state.items.find((item) => item.id === action.payload.id)
+			const payload = action.payload
+			const existing = state.items.find((item) => item.id === payload.id)
 			if (existing) {
-				const existingLimit = getStockLimit(existing) ?? limit
 				const desired = existing.quantity + action.quantity
-				const finalQty = existingLimit != null ? Math.min(desired, existingLimit) : desired
+				const finalQty = clampQty(existing, desired)
+				if (finalQty < desired) {
+					toast.error(`Stock insuficiente. Máximo ${finalQty} unidades de esta selección`)
+				}
 				return {
 					...state,
 					items: state.items.map((item) =>
-						item.id === action.payload.id
-							? { ...item, quantity: finalQty, cantidad: existing.cantidad ?? action.payload.cantidad, tipoProducto: existing.tipoProducto ?? action.payload.tipoProducto }
-							: item,
+						item.id === payload.id ? { ...existing, quantity: finalQty } : item,
 					),
 				}
 			}
-			const finalQty = limit != null ? Math.min(action.quantity, limit) : action.quantity
+			const finalQty = clampQty(payload, action.quantity)
+			if (finalQty < action.quantity) {
+				toast.error(`Stock insuficiente. Máximo ${finalQty} unidades de esta selección`)
+			}
 			return {
 				...state,
-				items: [...state.items, { ...action.payload, quantity: finalQty }],
+				items: [...state.items, { ...payload, quantity: finalQty }],
 			}
 		}
 		case 'REMOVE_ITEM':
@@ -107,13 +133,10 @@ function cartReducer(state: CartState, action: CartAction): CartState {
 					items: state.items.filter((item) => item.id !== action.id),
 				}
 			}
-			const target = state.items.find((item) => item.id === action.id)
-			const limit = target ? getStockLimit(target) : null
-			const finalQty = limit != null ? Math.min(action.quantity, limit) : action.quantity
 			return {
 				...state,
 				items: state.items.map((item) =>
-					item.id === action.id ? { ...item, quantity: finalQty } : item,
+					item.id === action.id ? { ...item, quantity: clampQty(item, action.quantity) } : item,
 				),
 			}
 		}
@@ -131,24 +154,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
 		saveCart(state)
 	}, [state])
 
-	const addItem = (product: Product, quantity = 1) => {
-		const limit = getStockLimit(product)
-		if (limit != null) {
-			const existing = state.items.find((i) => i.id === product.id)
-			const currentQty = existing?.quantity ?? 0
-			const desired = currentQty + quantity
-			if (desired > limit) {
-				if (currentQty >= limit) {
-					toast.error(`Stock insuficiente. Quedan ${limit} unidades`)
-					return
-				}
-				const allowed = limit - currentQty
-				toast.error(`Stock insuficiente. Solo se pueden agregar ${allowed} más (máx ${limit})`)
-				dispatch({ type: 'ADD_ITEM', payload: product, quantity: allowed })
+	const addItem = (item: CartItemInput, quantity = 1) => {
+		const existing = state.items.find((i) => i.id === item.id)
+		if (
+			item.maxCantidad != null &&
+			(existing?.quantity ?? 0) + quantity > item.maxCantidad
+		) {
+			const disponibles = item.maxCantidad - (existing?.quantity ?? 0)
+			if (disponibles <= 0) {
+				toast.error(`Stock insuficiente de esta selección`)
 				return
 			}
+			toast.error(`Stock insuficiente. Solo se pueden agregar ${disponibles} más`)
+			dispatch({ type: 'ADD_ITEM', payload: item, quantity: disponibles })
+			return
 		}
-		dispatch({ type: 'ADD_ITEM', payload: product, quantity })
+		dispatch({ type: 'ADD_ITEM', payload: item, quantity })
 	}
 
 	const removeItem = (id: string) => {
@@ -157,10 +178,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 	const updateQuantity = (id: string, quantity: number) => {
 		const item = state.items.find((i) => i.id === id)
-		const limit = item ? getStockLimit(item) : null
-		if (limit != null && quantity > limit) {
-			toast.error(`Stock insuficiente. Máximo ${limit} unidades`)
-			dispatch({ type: 'UPDATE_QUANTITY', id, quantity: limit })
+		if (item && item.maxCantidad != null && quantity > item.maxCantidad) {
+			toast.error(`Stock insuficiente. Máximo ${item.maxCantidad} unidades`)
+			dispatch({ type: 'UPDATE_QUANTITY', id, quantity: item.maxCantidad })
 			return
 		}
 		dispatch({ type: 'UPDATE_QUANTITY', id, quantity })

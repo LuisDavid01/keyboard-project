@@ -8,7 +8,7 @@ import { IconEye, IconEyeOff } from '@tabler/icons-react';
 import { Button } from '#/components/ui/button';
 
 export const Route = createFileRoute('/login')({
-	beforeLoad: async ({ }) => {
+	beforeLoad: async () => {
 		const session = await getSession();
 		if (session) {
 			throw redirect({ to: "/panel" });

@@ -111,8 +111,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 	const { data: session } = authClient.useSession()
 
 	const user = {
-		name: session?.user?.name ?? '...',
-		email: session?.user?.email ?? '...',
+		name: session?.user.name ?? '...',
+		email: session?.user.email ?? '...',
 	}
 
 	return (

@@ -2,16 +2,15 @@ import { createServerFn } from "@tanstack/react-start"
 import { db } from "#/server/db"
 import { newsletterContacts } from "#/server/schema"
 import { verifyTurnstile } from "#/lib/turnstile"
+import { newsletterSchema } from "#/schemas/producto.schema"
 
 export const subscribeNewsletter = createServerFn({ method: "POST" })
-	.validator((data: { email: string; turnstileToken: string }) => data)
+	.validator((data) => newsletterSchema.parse(data))
 	.handler(async ({ data }) => {
-		if (!data.turnstileToken?.trim()) throw new Error("Verificación anti-bot requerida")
 		const ok = await verifyTurnstile(data.turnstileToken.trim())
 		if (!ok) throw new Error("Verificación Turnstile fallida — intentá nuevamente")
 
 		const email = data.email.trim().toLowerCase()
-		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Email inválido")
 
 		try {
 			await db.insert(newsletterContacts).values({

@@ -62,7 +62,9 @@ export function Featured() {
 							<div className="product-info">
 								<h3 className="product-name">{product.nombre}</h3>
 								<span className="product-price">
-									crc {Number(product.precio).toFixed(2)}
+									{product.precioMin !== product.precioMax
+										? `Desde crc ${Number(product.precioMin).toFixed(2)}`
+										: `crc ${Number(product.precioMin).toFixed(2)}`}
 								</span>
 							</div>
 						</div>

@@ -53,7 +53,7 @@ function TrackingComponent() {
 		return <ExpiredView token={data.token} />
 	}
 
-	const pedido = data.pedido as NonNullable<typeof data.pedido>
+	const pedido = data.pedido
 	return <TrackingView pedido={pedido} />
 }
 
@@ -119,7 +119,7 @@ function TrackingView({ pedido }: { pedido: any }) {
 						<span className="text-xs text-muted-foreground hidden sm:inline">Seguimiento</span>
 						<span className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs font-medium">
 							<span className={`size-2 rounded-full ${isCancelada ? "bg-red-500" : estado === 4 ? "bg-emerald-500" : "bg-violet-500"}`} />
-							{PEDIDO_ESTADOS[estado as keyof typeof PEDIDO_ESTADOS] ?? `Estado ${estado}`}
+							{(PEDIDO_ESTADOS as Record<number, string>)[estado] ?? `Estado ${estado}`}
 						</span>
 					</div>
 				</div>
@@ -181,10 +181,12 @@ function TrackingView({ pedido }: { pedido: any }) {
 								<div key={p.id} className="flex gap-3 py-2 border-b last:border-0 last:pb-0">
 									<div className="flex-1 min-w-0">
 										<p className="text-sm font-medium truncate">{p.nombre}</p>
-										<p className="text-xs text-muted-foreground line-clamp-2">{p.descripcion}</p>
-										<p className="text-xs text-muted-foreground mt-1">x{p.cantidad} · {formatCrc(p.precio)} c/u</p>
+										{p.opcionesDetalle && (
+											<p className="text-xs text-muted-foreground">{p.opcionesDetalle}</p>
+										)}
+										<p className="text-xs text-muted-foreground mt-1">x{p.cantidad} · {formatCrc(p.precioUnitario)} c/u</p>
 									</div>
-									<p className="text-sm font-medium shrink-0">{formatCrc(Number(p.precio) * Number(p.cantidad))}</p>
+									<p className="text-sm font-medium shrink-0">{formatCrc(Number(p.precioUnitario) * Number(p.cantidad))}</p>
 								</div>
 							))}
 							<Separator />

@@ -10,7 +10,8 @@ import { useCreatePedido } from "#/hooks/use-pedidos"
 import { useCategorias } from "#/hooks/use-categorias"
 import { ProductPagination } from "#/components/store/product-pagination"
 import { PRODUCT_TIPOS } from "#/constants/product-tipos"
-import { PROVINCIAS, CANTONES_BY_PROVINCIA, type Provincia } from "#/constants/provincias"
+import { PROVINCIAS, CANTONES_BY_PROVINCIA  } from "#/constants/provincias"
+import type {Provincia} from "#/constants/provincias";
 import { IconPlus, IconTrash, IconMinus } from "@tabler/icons-react"
 
 export const Route = createFileRoute("/_protected/panel/orders/new")({
@@ -18,11 +19,44 @@ export const Route = createFileRoute("/_protected/panel/orders/new")({
 })
 
 type OrderItem = {
+	key: string
 	productoId: number
 	nombre: string
-	precio: string
+	seleccion: { opcionId: number; valorId: number }[]
+	detalle: string
+	precioUnitario: number
 	tipoProducto: number
 	cantidad: number
+}
+
+// calcula precio unitario = base + Σ extras de los valores elegidos
+function precioDeSeleccion(prod: any, seleccion: Map<number, number>): number {
+	const extras: number[] = []
+	for (const op of prod.opciones ?? []) {
+		const valorId = seleccion.get(op.id)
+		if (valorId == null) continue
+		const v = op.valores.find((x: any) => x.id === valorId)
+		if (v) extras.push(Number(v.precioExtra))
+	}
+	return Math.round((Number(prod.precio) + extras.reduce((s, e) => s + e, 0)) * 100) / 100
+}
+
+// valida requeridas + stock por valor; devuelve error o null
+function validarSeleccion(prod: any, seleccion: Map<number, number>, cantidad: number): string | null {
+	for (const op of prod.opciones ?? []) {
+		if (op.required && !seleccion.has(op.id)) {
+			return `Debe elegir un valor para "${op.nombre}"`
+		}
+	}
+	for (const [, valorId] of seleccion) {
+		const v = (prod.opciones ?? []).flatMap((o: any) => o.valores).find((x: any) => x.id === valorId)
+		if (!v) return "Selección inválida"
+		if (!v.activo) return `"${v.valor}" no está disponible`
+		if (prod.tipoProducto === 2 && v.cantidad != null && cantidad > v.cantidad) {
+			return `Stock insuficiente de "${v.valor}". Quedan ${v.cantidad} unidades`
+		}
+	}
+	return null
 }
 
 function RouteComponent() {
@@ -44,8 +78,7 @@ function RouteComponent() {
 		if (!cantones.includes(canton)) {
 			setCanton(cantones[0] ?? "")
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [provincia])
+	}, [provincia, canton])
 
 	const [search, setSearch] = useState("")
 	const [categoriaId, setCategoriaId] = useState<number | undefined>(undefined)
@@ -59,6 +92,8 @@ function RouteComponent() {
 
 	const [orderItems, setOrderItems] = useState<OrderItem[]>([])
 	const [quantities, setQuantities] = useState<Record<number, number>>({})
+	// selección build-your-own por producto del catálogo: productoId -> (opcionId -> valorId)
+	const [selecciones, setSelecciones] = useState<Record<number, Record<number, number>>>({})
 
 	const createMutation = useCreatePedido()
 
@@ -68,35 +103,85 @@ function RouteComponent() {
 		setQuantities((prev) => ({ ...prev, [id]: clamped }))
 	}
 
+	const getSel = (productoId: number): Map<number, number> =>
+		new Map(Object.entries(selecciones[productoId] ?? {}).map(([k, v]) => [Number(k), Number(v)]))
+	const setSel = (productoId: number, opcionId: number, valorId: number) => {
+		setSelecciones((prev) => ({
+			...prev,
+			[productoId]: { ...(prev[productoId] ?? {}), [opcionId]: valorId },
+		}))
+	}
+
 	const handleAdd = (prod: any) => {
 		if (prod.tipoProducto === 4) {
 			toast.error("Producto sin stock no se puede agregar")
 			return
 		}
-		const qty = getQty(prod.id)
+		const seleccion = getSel(prod.id)
+		const err = validarSeleccion(prod, seleccion, getQty(prod.id))
+		if (err) {
+			toast.error(err)
+			return
+		}
+		const precioUnitario = precioDeSeleccion(prod, seleccion)
+		const seleccionArr = [...seleccion.entries()].map(([opcionId, valorId]) => ({ opcionId, valorId }))
+		const detalle = (prod.opciones ?? [])
+			.map((op: any) => {
+				const vid = seleccion.get(op.id)
+				if (vid == null) return null
+				const v = op.valores.find((x: any) => x.id === vid)
+				return v ? `${op.nombre}: ${v.valor}` : null
+			})
+			.filter(Boolean)
+			.join(" · ")
+		const key = `${prod.id}:${seleccionArr.map((s) => s.valorId).sort((a, b) => a - b).join("-")}`
 		setOrderItems((prev) => {
-			const existing = prev.find((p) => p.productoId === prod.id)
+			const existing = prev.find((p) => p.key === key)
 			if (existing) {
-				return prev.map((p) => (p.productoId === prod.id ? { ...p, cantidad: p.cantidad + qty } : p))
+				return prev.map((p) => (p.key === key ? { ...p, cantidad: p.cantidad + getQty(prod.id) } : p))
 			}
-			return [...prev, { productoId: prod.id, nombre: prod.nombre, precio: prod.precio, tipoProducto: prod.tipoProducto, cantidad: qty }]
+			return [
+				...prev,
+				{
+					key,
+					productoId: prod.id,
+					nombre: prod.nombre,
+					seleccion: seleccionArr,
+					detalle,
+					precioUnitario,
+					tipoProducto: prod.tipoProducto,
+					cantidad: getQty(prod.id),
+				},
+			]
 		})
 		toast.success(`${prod.nombre} agregado`)
 	}
 
-	const handleRemove = (productoId: number) => {
-		setOrderItems((prev) => prev.filter((p) => p.productoId !== productoId))
+	const handleRemove = (key: string) => {
+		setOrderItems((prev) => prev.filter((p) => p.key !== key))
 	}
 
-	const updateOrderQty = (productoId: number, cantidad: number) => {
+	const updateOrderQty = (key: string, cantidad: number) => {
 		if (cantidad <= 0) {
-			handleRemove(productoId)
+			handleRemove(key)
 			return
 		}
-		setOrderItems((prev) => prev.map((p) => (p.productoId === productoId ? { ...p, cantidad } : p)))
+		const item = orderItems.find((p) => p.key === key)
+		if (item) {
+			const prod = items.find((p: any) => Number(p.id) === item.productoId)
+			if (prod) {
+				const seleccion = new Map(item.seleccion.map((s) => [s.opcionId, s.valorId]))
+				const err = validarSeleccion(prod, seleccion, cantidad)
+				if (err) {
+					toast.error(err)
+					return
+				}
+			}
+		}
+		setOrderItems((prev) => prev.map((p) => (p.key === key ? { ...p, cantidad } : p)))
 	}
 
-	const subtotal = orderItems.reduce((acc, item) => acc + Number(item.precio) * item.cantidad, 0)
+	const subtotal = orderItems.reduce((acc, item) => acc + item.precioUnitario * item.cantidad, 0)
 	const totalCalc = Math.round(subtotal * 1.13 * 100) / 100
 
 	const handleSubmit = () => {
@@ -136,7 +221,11 @@ function RouteComponent() {
 					provincia: provincia.trim(),
 					canton: canton.trim(),
 					proveedorId,
-					productos: orderItems.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })),
+					productos: orderItems.map((i) => ({
+						productoId: i.productoId,
+						seleccion: i.seleccion.map((s) => s.valorId),
+						cantidad: i.cantidad,
+					})),
 				},
 			},
 			{
@@ -203,7 +292,7 @@ function RouteComponent() {
 									onChange={(e) => setCanton(e.target.value)}
 									className="h-7 w-full rounded-md border border-input bg-input/20 px-2 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
 								>
-									{(CANTONES_BY_PROVINCIA[provincia] ?? []).map((c) => (
+									{(CANTONES_BY_PROVINCIA[provincia]).map((c) => (
 										<option key={c} value={c}>
 											{c}
 										</option>
@@ -287,12 +376,35 @@ function RouteComponent() {
 											) : (
 												<div className="h-12 w-12 rounded bg-muted" />
 											)}
-											<div className="flex-1 min-w-0">
-												<p className="text-sm font-medium truncate">{prod.nombre}</p>
-												<p className="text-xs text-muted-foreground truncate">{prod.categoriaNombre} • {PRODUCT_TIPOS[prod.tipoProducto as keyof typeof PRODUCT_TIPOS] ?? prod.tipoProducto}</p>
-												<p className="text-xs font-medium">S/. {Number(prod.precio).toFixed(2)}</p>
-												{isSinStock && <span className="text-[0.65rem] font-medium text-destructive">Sin stock</span>}
-											</div>
+										<div className="flex-1 min-w-0">
+											<p className="text-sm font-medium truncate">{prod.nombre}</p>
+											<p className="text-xs text-muted-foreground truncate">{prod.categoriaNombre} • {(PRODUCT_TIPOS as Record<number, string>)[prod.tipoProducto] ?? prod.tipoProducto}</p>
+											<p className="text-xs font-medium">S/. {precioDeSeleccion(prod, getSel(prod.id)).toFixed(2)}</p>
+											{(prod.opciones ?? []).length > 0 && (
+												<div className="mt-1.5 flex flex-col gap-1">
+													{prod.opciones.map((op: any) => (
+														<div key={op.id} className="flex items-center gap-1.5">
+															<span className="text-[0.65rem] text-muted-foreground w-16 shrink-0 truncate">
+																{op.nombre}{op.required ? " *" : ""}
+															</span>
+															<select
+																value={getSel(prod.id).get(op.id) ?? ""}
+																onChange={(e) => setSel(prod.id, op.id, Number(e.target.value))}
+																className="h-6 flex-1 rounded-md border border-input bg-input/20 px-1 text-xs outline-none"
+															>
+																<option value="">{op.required ? "Elegir..." : "Sin"}</option>
+																{op.valores.filter((v: any) => v.activo).map((v: any) => (
+																	<option key={v.id} value={v.id} disabled={v.cantidad != null && v.cantidad <= 0}>
+																		{v.valor}{Number(v.precioExtra) > 0 ? ` (+S/. ${Number(v.precioExtra).toFixed(2)})` : ""}{v.cantidad != null && v.cantidad <= 0 ? " — Agotado" : ""}
+																	</option>
+																))}
+															</select>
+														</div>
+													))}
+												</div>
+											)}
+											{isSinStock && <span className="text-[0.65rem] font-medium text-destructive">Sin stock</span>}
+										</div>
 											<div className="flex flex-col items-end gap-2">
 												<div className="flex items-center gap-1">
 													<Button
@@ -351,25 +463,26 @@ function RouteComponent() {
 					) : (
 						<div className="flex flex-col gap-3">
 							{orderItems.map((item) => (
-								<div key={item.productoId} className="flex gap-2 rounded border p-2 text-xs">
-									<div className="flex-1">
+								<div key={item.key} className="flex gap-2 rounded border p-2 text-xs">
+									<div className="flex-1 min-w-0">
 										<p className="font-medium truncate">{item.nombre}</p>
-										<p className="text-muted-foreground">S/. {Number(item.precio).toFixed(2)} c/u</p>
+										{item.detalle && <p className="text-muted-foreground truncate">{item.detalle}</p>}
+										<p className="text-muted-foreground">S/. {item.precioUnitario.toFixed(2)} c/u</p>
 									</div>
 									<div className="flex items-center gap-1">
-										<Button variant="outline" size="icon-xs" onClick={() => updateOrderQty(item.productoId, item.cantidad - 1)}>
+										<Button variant="outline" size="icon-xs" onClick={() => updateOrderQty(item.key, item.cantidad - 1)}>
 											<IconMinus />
 										</Button>
 										<span className="w-6 text-center">{item.cantidad}</span>
-										<Button variant="outline" size="icon-xs" onClick={() => updateOrderQty(item.productoId, item.cantidad + 1)}>
+										<Button variant="outline" size="icon-xs" onClick={() => updateOrderQty(item.key, item.cantidad + 1)}>
 											<IconPlus />
 										</Button>
-										<Button variant="destructive" size="icon-xs" onClick={() => handleRemove(item.productoId)}>
+										<Button variant="destructive" size="icon-xs" onClick={() => handleRemove(item.key)}>
 											<IconTrash />
 										</Button>
 									</div>
 									<div className="text-right min-w-[60px]">
-										<p className="font-medium">S/. {(Number(item.precio) * item.cantidad).toFixed(2)}</p>
+										<p className="font-medium">S/. {(item.precioUnitario * item.cantidad).toFixed(2)}</p>
 									</div>
 								</div>
 							))}

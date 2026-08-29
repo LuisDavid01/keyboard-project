@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import useEmblaCarousel from "embla-carousel-react"
 import type { ProductImage } from "#/types/product"
+import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog"
 import "./product-carousel.css"
 
 interface ProductCarouselProps {
@@ -11,10 +12,12 @@ interface ProductCarouselProps {
 export function ProductCarousel({ images, productName }: ProductCarouselProps) {
 	const [emblaRef, emblaApi] = useEmblaCarousel({ loop: images.length > 1, slidesToScroll: 1 })
 	const [emblaThumbsRef, emblaThumbsApi] = useEmblaCarousel({
-	 containScroll: "keepSnaps",
+		containScroll: "keepSnaps",
 		dragFree: true,
 	})
 	const [selectedIndex, setSelectedIndex] = useState(0)
+	const [fullscreenOpen, setFullscreenOpen] = useState(false)
+	const [fullscreenIndex, setFullscreenIndex] = useState(0)
 
 	const scrollPrev = useCallback(() => {
 		if (emblaApi) emblaApi.scrollPrev()
@@ -64,9 +67,18 @@ export function ProductCarousel({ images, productName }: ProductCarouselProps) {
 				<div className="carousel-main" ref={emblaRef}>
 					<div className="carousel-main-track">
 						{images.map((img, index) => (
-							<div key={`${img.id}-${index}-main`} className="carousel-main-slide">
+							<button
+								key={`${img.id}-${index}-main`}
+								type="button"
+								className="carousel-main-slide carousel-main-slide--clickable"
+								onClick={() => {
+									setFullscreenIndex(index)
+									setFullscreenOpen(true)
+								}}
+								aria-label={`Ver ${productName} en pantalla completa`}
+							>
 								<img src={img.imagen} alt={productName} />
-							</div>
+							</button>
 						))}
 					</div>
 				</div>
@@ -107,6 +119,27 @@ export function ProductCarousel({ images, productName }: ProductCarouselProps) {
 					</div>
 				</div>
 			)}
+
+			<Dialog open={fullscreenOpen} onOpenChange={setFullscreenOpen}>
+				<DialogContent
+					aria-describedby={undefined}
+					className="!top-0 !left-0 !translate-x-0 !translate-y-0 inset-0 !max-w-none w-screen h-[100dvh] max-h-[100dvh] bg-black/90 border-0 p-4 sm:!max-w-none rounded-none flex items-center justify-center data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+					showCloseButton={false}
+					onClick={(e) => {
+						if (e.target === e.currentTarget) setFullscreenOpen(false)
+					}}
+				>
+					<DialogTitle className="sr-only">{productName}</DialogTitle>
+					{images[fullscreenIndex] && (
+						<img
+							src={images[fullscreenIndex].imagen}
+							alt={productName}
+							className="max-h-[90vh] max-w-[90vw] object-contain rounded-lg"
+							onClick={() => setFullscreenOpen(false)}
+						/>
+					)}
+				</DialogContent>
+			</Dialog>
 		</div>
 	)
 }

@@ -19,7 +19,7 @@ import {
 	useSidebar,
 } from "#/components/ui/sidebar.tsx"
 import { authClient } from "#/lib/auth-client"
-import { IconSelector, IconSparkles, IconRosetteDiscountCheck, IconCreditCard, IconBell, IconLogout } from "@tabler/icons-react"
+import { IconSelector, IconRosetteDiscountCheck, IconLogout } from "@tabler/icons-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
 export function NavUser({

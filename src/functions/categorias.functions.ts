@@ -24,7 +24,7 @@ export const getCategoriaById = createServerFn({ method: "GET" })
 			.from(categorias)
 			.where(eq(categorias.id, data.id))
 			.limit(1)
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- row is undefined when no rows match
+		 
 		if (!row) {
 			throw new Error("Categoría no encontrada")
 		}
@@ -53,7 +53,7 @@ export const updateCategoria = createServerFn({ method: "POST" })
 			.set({ nombre: data.nombre })
 			.where(eq(categorias.id, data.id))
 			.returning()
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- row is undefined when no rows match
+		 
 		if (!row) {
 			throw new Error("Categoría no encontrada")
 		}

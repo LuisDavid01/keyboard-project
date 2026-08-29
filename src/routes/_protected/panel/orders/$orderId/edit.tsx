@@ -7,7 +7,8 @@ import { Label } from "#/components/ui/label"
 import { usePedidoById, useUpdatePedido } from "#/hooks/use-pedidos"
 import { PEDIDO_ESTADO_OPTIONS, PEDIDO_ESTADOS } from "#/constants/pedido-estados"
 import type { PedidoEstado } from "#/constants/pedido-estados"
-import { PROVINCIAS, CANTONES_BY_PROVINCIA, type Provincia } from "#/constants/provincias"
+import { PROVINCIAS, CANTONES_BY_PROVINCIA  } from "#/constants/provincias"
+import type {Provincia} from "#/constants/provincias";
 
 export const Route = createFileRoute("/_protected/panel/orders/$orderId/edit")({
 	component: RouteComponent,
@@ -35,8 +36,8 @@ function RouteComponent() {
 			setContacto(pedido.contacto)
 			setDireccion(pedido.direccion)
 			setTelefono(pedido.telefono)
-			setProvincia((pedido.provincia as Provincia) ?? "San Jose")
-			setCanton(pedido.canton ?? "San Jose")
+			setProvincia(pedido.provincia as Provincia)
+			setCanton(pedido.canton)
 			setEstado(pedido.estado as PedidoEstado)
 		}
 	}, [pedido])
@@ -85,7 +86,7 @@ function RouteComponent() {
 	if (isError) {
 		return (
 			<div className="flex flex-col items-center gap-3 p-8">
-				<p className="text-sm text-destructive">{(error as Error).message || "Error al cargar orden"}</p>
+				<p className="text-sm text-destructive">{(error).message || "Error al cargar orden"}</p>
 				<Button variant="outline" onClick={() => navigate({ to: "/panel/orders" })}>
 					Volver
 				</Button>
@@ -162,7 +163,7 @@ function RouteComponent() {
 								onChange={(e) => setCanton(e.target.value)}
 								className="h-7 w-full rounded-md border border-input bg-input/20 px-2 py-0.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
 							>
-								{(CANTONES_BY_PROVINCIA[provincia] ?? []).map((c) => (
+								{(CANTONES_BY_PROVINCIA[provincia]).map((c) => (
 									<option key={c} value={c}>
 										{c}
 									</option>
@@ -215,11 +216,13 @@ function RouteComponent() {
 								<tr key={prod.id} className="border-b">
 									<td className="p-3">
 										<p className="font-medium">{prod.nombre}</p>
-										<p className="text-muted-foreground truncate max-w-[200px]">{prod.descripcion}</p>
+										{prod.opcionesDetalle && (
+											<p className="text-muted-foreground truncate max-w-[200px]">{prod.opcionesDetalle}</p>
+										)}
 									</td>
-									<td className="p-3 text-right">S/. {Number(prod.precio).toFixed(2)}</td>
+									<td className="p-3 text-right">S/. {Number(prod.precioUnitario).toFixed(2)}</td>
 									<td className="p-3 text-center">{prod.cantidad}</td>
-									<td className="p-3 text-right font-medium">S/. {(Number(prod.precio) * prod.cantidad).toFixed(2)}</td>
+									<td className="p-3 text-right font-medium">S/. {(Number(prod.precioUnitario) * prod.cantidad).toFixed(2)}</td>
 								</tr>
 							))}
 						</tbody>

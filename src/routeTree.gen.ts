@@ -35,9 +35,11 @@ import { Route as ProtectedPanelOrdersIndexRouteImport } from './routes/_protect
 import { Route as ProtectedPanelOrdersNewRouteImport } from './routes/_protected/panel/orders/new'
 import { Route as ProtectedPanelOrdersProveedoresRouteImport } from './routes/_protected/panel/orders/proveedores'
 import { Route as ProtectedPanelProductsIndexRouteImport } from './routes/_protected/panel/products/index'
+import { Route as ProtectedPanelProductsNewRouteImport } from './routes/_protected/panel/products/new'
 import { Route as ProtectedPanelProveedoresIndexRouteImport } from './routes/_protected/panel/proveedores/index'
 import { Route as ProtectedPanelUsersIndexRouteImport } from './routes/_protected/panel/users/index'
 import { Route as ProtectedPanelOrdersOrderIdEditRouteImport } from './routes/_protected/panel/orders/$orderId/edit'
+import { Route as ProtectedPanelProductsProductIdEditRouteImport } from './routes/_protected/panel/products/$productId/edit'
 
 const ProtectedRouteRoute = ProtectedRouteRouteImport.update({
   id: '/_protected',
@@ -171,6 +173,12 @@ const ProtectedPanelProductsIndexRoute =
     path: '/panel/products/',
     getParentRoute: () => ProtectedRouteRoute,
   } as any)
+const ProtectedPanelProductsNewRoute =
+  ProtectedPanelProductsNewRouteImport.update({
+    id: '/panel/products/new',
+    path: '/panel/products/new',
+    getParentRoute: () => ProtectedRouteRoute,
+  } as any)
 const ProtectedPanelProveedoresIndexRoute =
   ProtectedPanelProveedoresIndexRouteImport.update({
     id: '/panel/proveedores/',
@@ -187,6 +195,12 @@ const ProtectedPanelOrdersOrderIdEditRoute =
   ProtectedPanelOrdersOrderIdEditRouteImport.update({
     id: '/panel/orders/$orderId/edit',
     path: '/panel/orders/$orderId/edit',
+    getParentRoute: () => ProtectedRouteRoute,
+  } as any)
+const ProtectedPanelProductsProductIdEditRoute =
+  ProtectedPanelProductsProductIdEditRouteImport.update({
+    id: '/panel/products/$productId/edit',
+    path: '/panel/products/$productId/edit',
     getParentRoute: () => ProtectedRouteRoute,
   } as any)
 
@@ -211,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/panel/': typeof ProtectedPanelIndexRoute
   '/panel/orders/new': typeof ProtectedPanelOrdersNewRoute
   '/panel/orders/proveedores': typeof ProtectedPanelOrdersProveedoresRoute
+  '/panel/products/new': typeof ProtectedPanelProductsNewRoute
   '/panel/categories/': typeof ProtectedPanelCategoriesIndexRoute
   '/panel/me/': typeof ProtectedPanelMeIndexRoute
   '/panel/orders/': typeof ProtectedPanelOrdersIndexRoute
@@ -218,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/panel/proveedores/': typeof ProtectedPanelProveedoresIndexRoute
   '/panel/users/': typeof ProtectedPanelUsersIndexRoute
   '/panel/orders/$orderId/edit': typeof ProtectedPanelOrdersOrderIdEditRoute
+  '/panel/products/$productId/edit': typeof ProtectedPanelProductsProductIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof StoreIndexRoute
@@ -240,6 +256,7 @@ export interface FileRoutesByTo {
   '/panel': typeof ProtectedPanelIndexRoute
   '/panel/orders/new': typeof ProtectedPanelOrdersNewRoute
   '/panel/orders/proveedores': typeof ProtectedPanelOrdersProveedoresRoute
+  '/panel/products/new': typeof ProtectedPanelProductsNewRoute
   '/panel/categories': typeof ProtectedPanelCategoriesIndexRoute
   '/panel/me': typeof ProtectedPanelMeIndexRoute
   '/panel/orders': typeof ProtectedPanelOrdersIndexRoute
@@ -247,6 +264,7 @@ export interface FileRoutesByTo {
   '/panel/proveedores': typeof ProtectedPanelProveedoresIndexRoute
   '/panel/users': typeof ProtectedPanelUsersIndexRoute
   '/panel/orders/$orderId/edit': typeof ProtectedPanelOrdersOrderIdEditRoute
+  '/panel/products/$productId/edit': typeof ProtectedPanelProductsProductIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -272,6 +290,7 @@ export interface FileRoutesById {
   '/_protected/panel/': typeof ProtectedPanelIndexRoute
   '/_protected/panel/orders/new': typeof ProtectedPanelOrdersNewRoute
   '/_protected/panel/orders/proveedores': typeof ProtectedPanelOrdersProveedoresRoute
+  '/_protected/panel/products/new': typeof ProtectedPanelProductsNewRoute
   '/_protected/panel/categories/': typeof ProtectedPanelCategoriesIndexRoute
   '/_protected/panel/me/': typeof ProtectedPanelMeIndexRoute
   '/_protected/panel/orders/': typeof ProtectedPanelOrdersIndexRoute
@@ -279,6 +298,7 @@ export interface FileRoutesById {
   '/_protected/panel/proveedores/': typeof ProtectedPanelProveedoresIndexRoute
   '/_protected/panel/users/': typeof ProtectedPanelUsersIndexRoute
   '/_protected/panel/orders/$orderId/edit': typeof ProtectedPanelOrdersOrderIdEditRoute
+  '/_protected/panel/products/$productId/edit': typeof ProtectedPanelProductsProductIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -303,6 +323,7 @@ export interface FileRouteTypes {
     | '/panel/'
     | '/panel/orders/new'
     | '/panel/orders/proveedores'
+    | '/panel/products/new'
     | '/panel/categories/'
     | '/panel/me/'
     | '/panel/orders/'
@@ -310,6 +331,7 @@ export interface FileRouteTypes {
     | '/panel/proveedores/'
     | '/panel/users/'
     | '/panel/orders/$orderId/edit'
+    | '/panel/products/$productId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -332,6 +354,7 @@ export interface FileRouteTypes {
     | '/panel'
     | '/panel/orders/new'
     | '/panel/orders/proveedores'
+    | '/panel/products/new'
     | '/panel/categories'
     | '/panel/me'
     | '/panel/orders'
@@ -339,6 +362,7 @@ export interface FileRouteTypes {
     | '/panel/proveedores'
     | '/panel/users'
     | '/panel/orders/$orderId/edit'
+    | '/panel/products/$productId/edit'
   id:
     | '__root__'
     | '/_protected'
@@ -363,6 +387,7 @@ export interface FileRouteTypes {
     | '/_protected/panel/'
     | '/_protected/panel/orders/new'
     | '/_protected/panel/orders/proveedores'
+    | '/_protected/panel/products/new'
     | '/_protected/panel/categories/'
     | '/_protected/panel/me/'
     | '/_protected/panel/orders/'
@@ -370,6 +395,7 @@ export interface FileRouteTypes {
     | '/_protected/panel/proveedores/'
     | '/_protected/panel/users/'
     | '/_protected/panel/orders/$orderId/edit'
+    | '/_protected/panel/products/$productId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -564,6 +590,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedPanelProductsIndexRouteImport
       parentRoute: typeof ProtectedRouteRoute
     }
+    '/_protected/panel/products/new': {
+      id: '/_protected/panel/products/new'
+      path: '/panel/products/new'
+      fullPath: '/panel/products/new'
+      preLoaderRoute: typeof ProtectedPanelProductsNewRouteImport
+      parentRoute: typeof ProtectedRouteRoute
+    }
     '/_protected/panel/proveedores/': {
       id: '/_protected/panel/proveedores/'
       path: '/panel/proveedores'
@@ -585,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedPanelOrdersOrderIdEditRouteImport
       parentRoute: typeof ProtectedRouteRoute
     }
+    '/_protected/panel/products/$productId/edit': {
+      id: '/_protected/panel/products/$productId/edit'
+      path: '/panel/products/$productId/edit'
+      fullPath: '/panel/products/$productId/edit'
+      preLoaderRoute: typeof ProtectedPanelProductsProductIdEditRouteImport
+      parentRoute: typeof ProtectedRouteRoute
+    }
   }
 }
 
@@ -592,6 +632,7 @@ interface ProtectedRouteRouteChildren {
   ProtectedPanelIndexRoute: typeof ProtectedPanelIndexRoute
   ProtectedPanelOrdersNewRoute: typeof ProtectedPanelOrdersNewRoute
   ProtectedPanelOrdersProveedoresRoute: typeof ProtectedPanelOrdersProveedoresRoute
+  ProtectedPanelProductsNewRoute: typeof ProtectedPanelProductsNewRoute
   ProtectedPanelCategoriesIndexRoute: typeof ProtectedPanelCategoriesIndexRoute
   ProtectedPanelMeIndexRoute: typeof ProtectedPanelMeIndexRoute
   ProtectedPanelOrdersIndexRoute: typeof ProtectedPanelOrdersIndexRoute
@@ -599,12 +640,14 @@ interface ProtectedRouteRouteChildren {
   ProtectedPanelProveedoresIndexRoute: typeof ProtectedPanelProveedoresIndexRoute
   ProtectedPanelUsersIndexRoute: typeof ProtectedPanelUsersIndexRoute
   ProtectedPanelOrdersOrderIdEditRoute: typeof ProtectedPanelOrdersOrderIdEditRoute
+  ProtectedPanelProductsProductIdEditRoute: typeof ProtectedPanelProductsProductIdEditRoute
 }
 
 const ProtectedRouteRouteChildren: ProtectedRouteRouteChildren = {
   ProtectedPanelIndexRoute: ProtectedPanelIndexRoute,
   ProtectedPanelOrdersNewRoute: ProtectedPanelOrdersNewRoute,
   ProtectedPanelOrdersProveedoresRoute: ProtectedPanelOrdersProveedoresRoute,
+  ProtectedPanelProductsNewRoute: ProtectedPanelProductsNewRoute,
   ProtectedPanelCategoriesIndexRoute: ProtectedPanelCategoriesIndexRoute,
   ProtectedPanelMeIndexRoute: ProtectedPanelMeIndexRoute,
   ProtectedPanelOrdersIndexRoute: ProtectedPanelOrdersIndexRoute,
@@ -612,6 +655,8 @@ const ProtectedRouteRouteChildren: ProtectedRouteRouteChildren = {
   ProtectedPanelProveedoresIndexRoute: ProtectedPanelProveedoresIndexRoute,
   ProtectedPanelUsersIndexRoute: ProtectedPanelUsersIndexRoute,
   ProtectedPanelOrdersOrderIdEditRoute: ProtectedPanelOrdersOrderIdEditRoute,
+  ProtectedPanelProductsProductIdEditRoute:
+    ProtectedPanelProductsProductIdEditRoute,
 }
 
 const ProtectedRouteRouteWithChildren = ProtectedRouteRoute._addFileChildren(

@@ -1,31 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { useState } from "react"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
 import { Button } from "#/components/ui/button"
 import { IconPlus } from "@tabler/icons-react"
-import {
-	useProductos,
-	useProductoById,
-	useCreateProducto,
-	useUpdateProducto,
-	useDeleteProducto,
-} from "#/hooks/use-productos"
+import { useProductos, useDeleteProducto } from "#/hooks/use-productos"
 import { ProductTable } from "#/components/products/product-table"
-import { ProductDialog } from "#/components/products/product-dialog"
 import type { ProductRow } from "#/types/product"
-import type { ProductoTipoId } from "#/constants/product-tipos"
 
 export const Route = createFileRoute("/_protected/panel/products/")({
 	component: RouteComponent,
 })
 
 function RouteComponent() {
-	const [dialogOpen, setDialogOpen] = useState(false)
-	const [dialogMode, setDialogMode] = useState<"create" | "edit">("create")
-	const [selectedProduct, setSelectedProduct] = useState<
-		ProductRow | undefined
-	>(undefined)
-	const [editingId, setEditingId] = useState<number | null>(null)
+	const navigate = useNavigate()
 
 	const {
 		data: productos = [],
@@ -35,32 +21,15 @@ function RouteComponent() {
 		refetch,
 	} = useProductos()
 
-	const { data: editingProduct, isLoading: isLoadingEdit } = useProductoById(
-		editingId ?? 0,
-	)
-
-	const createMutation = useCreateProducto()
-	const updateMutation = useUpdateProducto()
 	const deleteMutation = useDeleteProducto()
 
-	const handleCreate = () => {
-		setDialogMode("create")
-		setSelectedProduct(undefined)
-		setEditingId(null)
-		setDialogOpen(true)
-	}
+	const handleCreate = () => navigate({ to: "/panel/products/new" })
 
-	const handleEdit = (product: ProductRow) => {
-		setDialogMode("edit")
-		setEditingId(product.id)
-	}
-
-	// When the full product data arrives, open the dialog
-	if (dialogMode === "edit" && editingId && editingProduct && !dialogOpen) {
-		setSelectedProduct(editingProduct as unknown as ProductRow)
-		setDialogOpen(true)
-		setEditingId(null)
-	}
+	const handleEdit = (product: ProductRow) =>
+		navigate({
+			to: "/panel/products/$productId/edit",
+			params: { productId: String(product.id) },
+		})
 
 	const handleDelete = (id: number) => {
 		if (!confirm("¿Eliminar este producto?")) return
@@ -72,49 +41,6 @@ function RouteComponent() {
 			},
 		)
 	}
-
-	const handleSubmit = (data: {
-		nombre: string
-		descripcion: string
-		destacado: boolean
-		categoria: number
-		precio: string
-		cantidad: number | null
-		tipoProducto: ProductoTipoId
-		imagenes: { id?: number; imagen: string }[]
-	}) => {
-		if (dialogMode === "create") {
-			createMutation.mutate(
-				{
-					data: {
-						...data,
-						imagenes: data.imagenes.map((img) => img.imagen),
-					},
-				},
-				{
-					onSuccess: () => {
-						toast.success("Producto creado")
-						setDialogOpen(false)
-					},
-					onError: (err) => toast.error(err.message),
-				},
-			)
-		} else if (selectedProduct) {
-			updateMutation.mutate(
-				{ data: { id: selectedProduct.id, ...data } },
-				{
-					onSuccess: () => {
-						toast.success("Producto actualizado")
-						setDialogOpen(false)
-					},
-					onError: (err) => toast.error(err.message),
-				},
-			)
-		}
-	}
-
-	const isPending =
-		createMutation.isPending || updateMutation.isPending || deleteMutation.isPending
 
 	return (
 		<div className="flex flex-1 flex-col gap-4 p-4 pt-0">
@@ -157,27 +83,12 @@ function RouteComponent() {
 
 			{!isLoading && !isError && productos.length > 0 && (
 				<ProductTable
-					products={productos as unknown as ProductRow[]}
+					products={productos}
 					onEdit={handleEdit}
 					onDelete={handleDelete}
 					isDeleting={deleteMutation.isPending}
 				/>
 			)}
-
-			{isLoadingEdit && editingId && (
-				<div className="flex items-center justify-center py-4">
-					<p className="text-sm text-muted-foreground">Cargando producto...</p>
-				</div>
-			)}
-
-			<ProductDialog
-				open={dialogOpen}
-				onOpenChange={setDialogOpen}
-				mode={dialogMode}
-				initialData={selectedProduct}
-				onSubmit={handleSubmit}
-				isPending={isPending}
-			/>
 		</div>
 	)
 }

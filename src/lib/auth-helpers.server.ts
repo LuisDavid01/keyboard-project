@@ -5,7 +5,7 @@ export async function tryAdminSession(): Promise<null | Awaited<ReturnType<typeo
 	try {
 		const headers = getRequestHeaders()
 		const session = await auth.api.getSession({ headers })
-		if (session?.user?.role === "admin") return session
+		if (session?.user.role === "admin") return session
 		return null
 	} catch {
 		return null

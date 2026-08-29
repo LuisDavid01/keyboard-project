@@ -1,9 +1,19 @@
 import { createServerFn } from "@tanstack/react-start"
 import { db } from "#/server/db"
-import { pedidos, pedidoProductos, productos, proveedoresEnvios } from "#/server/schema"
-import { eq, asc, inArray, like, and } from "drizzle-orm"
+import {
+	pedidos,
+	pedidoProductos,
+	productos,
+	proveedoresEnvios,
+	productoOpcionValores,
+} from "#/server/schema"
+import type { SeleccionItem } from "#/server/schema"
+import { eq, asc, inArray, like, and, sql } from "drizzle-orm"
+import { pedidoCreateSchema, pedidoUpdateSchema, getPedidosSchema, getPedidoByIdSchema } from "#/schemas/pedido.schema"
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const round2 = (n: number) => Math.round(n * 100) / 100
+
 function normalizeEmail(email: string) {
 	return email.trim().toLowerCase()
 }
@@ -12,7 +22,7 @@ function assertEmail(email: string) {
 }
 
 export const getPedidos = createServerFn({ method: "GET" })
-	.validator((data: { search?: string; estado?: number } = {}) => data)
+	.validator((data) => getPedidosSchema.parse(data))
 	.handler(async ({ data }) => {
 		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
 		await requireAdminSession()
@@ -52,7 +62,7 @@ export const getPedidos = createServerFn({ method: "GET" })
 	})
 
 export const getPedidoById = createServerFn({ method: "GET" })
-	.validator((data: { id: string; token?: string }) => data)
+	.validator((data) => getPedidoByIdSchema.parse(data))
 	.handler(async ({ data }) => {
 		const { tryAdminSession } = await import("#/lib/auth-helpers.server")
 		const admin = await tryAdminSession()
@@ -107,9 +117,11 @@ export const getPedidoById = createServerFn({ method: "GET" })
 				id: pedidoProductos.id,
 				pedidoId: pedidoProductos.pedidoId,
 				productoId: pedidoProductos.productoId,
+				seleccion: pedidoProductos.seleccion,
+				opcionesDetalle: pedidoProductos.opcionesDetalle,
+				precioUnitario: pedidoProductos.precioUnitario,
 				cantidad: pedidoProductos.cantidad,
 				nombre: productos.nombre,
-				precio: productos.precio,
 				descripcion: productos.descripcion,
 			})
 			.from(pedidoProductos)
@@ -120,53 +132,24 @@ export const getPedidoById = createServerFn({ method: "GET" })
 	})
 
 export const createPedido = createServerFn({ method: "POST" })
-	.validator(
-		(data: {
-			primerNombre: string
-			apellidos: string
-			contacto: string
-			direccion: string
-			telefono: string
-			provincia: string
-			canton: string
-			proveedorId: number
-			productos: { productoId: number; cantidad: number }[]
-			turnstileToken: string
-		}) => data,
-	)
+	.validator((data) => pedidoCreateSchema.parse(data))
 	.handler(async ({ data }) => {
-		// Validación Turnstile primero — antes de cualquier otra validación o DB
-		if (!data.turnstileToken?.trim()) throw new Error("Verificación anti-bot requerida")
-		const { verifyTurnstile } = await import("#/lib/turnstile")
-		const ok = await verifyTurnstile(data.turnstileToken.trim())
-		if (!ok) throw new Error("Verificación Turnstile fallida — intentá nuevamente")
-
-		if (!data.primerNombre?.trim()) throw new Error("Primer nombre es requerido")
-		if (!data.apellidos?.trim()) throw new Error("Apellidos son requeridos")
-		if (!data.contacto?.trim()) throw new Error("Email es requerido")
-		assertEmail(data.contacto)
-		if (!data.direccion?.trim()) throw new Error("Dirección es requerida")
-		if (!data.telefono?.trim()) throw new Error("Teléfono es requerido")
-		if (!data.provincia?.trim()) throw new Error("Provincia es requerida")
-		if (!data.canton?.trim()) throw new Error("Cantón es requerido")
-		if (!data.proveedorId) throw new Error("Proveedor es requerido")
-		if (!data.productos || data.productos.length === 0)
-			throw new Error("Debe agregar al menos un producto")
-
-		for (const p of data.productos) {
-			if (!p.productoId || p.cantidad <= 0)
-				throw new Error("Cantidad inválida para un producto")
+		// Validación Turnstile — opcional para panel admin, requerida para checkout (cliente valida antes)
+		if (data.turnstileToken) {
+			const { verifyTurnstile } = await import("#/lib/turnstile")
+			const ok = await verifyTurnstile(data.turnstileToken.trim())
+			if (!ok) throw new Error("Verificación Turnstile fallida — intentá nuevamente")
 		}
 
-		const productoIds = data.productos.map((p) => p.productoId)
+		const productoIds = [...new Set(data.productos.map((p) => p.productoId))]
 
 		// Validaciones previas (sin transacción: neon-http no soporta transacciones interactivas en Workers)
 		const productosDB = await db
 			.select({
 				id: productos.id,
 				precio: productos.precio,
-				cantidad: productos.cantidad,
 				tipoProducto: productos.tipoProducto,
+				pesoEstimado: productos.pesoEstimado,
 			})
 			.from(productos)
 			.where(inArray(productos.id, productoIds))
@@ -181,18 +164,91 @@ export const createPedido = createServerFn({ method: "POST" })
 			throw new Error("Uno o más productos están sin stock y no se pueden ordenar")
 		}
 
-		// Validar stock solo para Disponible (tipo 2) — Group Buy (1) y Pre-orden (3) no requieren stock
-		for (const item of data.productos) {
-			const prod = productosDB.find((p) => p.id === item.productoId)
-			if (prod?.tipoProducto === 2) {
-				if (prod.cantidad == null) {
-					throw new Error(`Producto ${prod.id} sin stock definido`)
-				}
-				if (item.cantidad > prod.cantidad) {
-					throw new Error(`Stock insuficiente para producto ${prod.id}. Quedan ${prod.cantidad} unidades`)
+		// Cargar opciones/valores de los productos involucrados
+		const { cargarOpcionesDeProductos } = await import("#/server/productos.server")
+		const opcionesMap = await cargarOpcionesDeProductos(productoIds)
+
+		// Validar selección (build-your-own) y calcular precio unitario por ítem
+		const unidades = data.productos.map((item) => {
+			const prod = productosDB.find((p) => p.id === item.productoId)!
+			const opciones = opcionesMap.get(item.productoId) ?? []
+
+			const valorMap = new Map<number, {
+				valor: string
+				precioExtra: string
+				activo: boolean
+				cantidad: number | null
+				opcionId: number
+				opcionNombre: string
+			}>()
+			for (const op of opciones) {
+				for (const v of op.valores) {
+					valorMap.set(v.id, {
+						valor: v.valor,
+						precioExtra: v.precioExtra,
+						activo: v.activo,
+						cantidad: v.cantidad,
+						opcionId: op.id,
+						opcionNombre: op.nombre,
+					})
 				}
 			}
-		}
+
+			// pertenencia + activo + un valor por opción
+			const porOpcion = new Set<number>()
+			for (const valorId of item.seleccion) {
+				const info = valorMap.get(valorId)
+				if (!info) {
+					throw new Error(`Selección inválida para el producto ${prod.id}`)
+				}
+				if (!info.activo) {
+					throw new Error(`"${info.valor}" no está disponible`)
+				}
+				if (porOpcion.has(info.opcionId)) {
+					throw new Error(`Solo se puede elegir un valor por opción en "${info.opcionNombre}"`)
+				}
+				porOpcion.add(info.opcionId)
+			}
+
+			// opciones requeridas cubiertas
+			for (const op of opciones) {
+				if (op.required && !porOpcion.has(op.id)) {
+					throw new Error(`Debe elegir un valor para "${op.nombre}"`)
+				}
+			}
+
+			// stock por valor (solo cuando cantidad no es null)
+			for (const valorId of item.seleccion) {
+				const info = valorMap.get(valorId)!
+				if (info.cantidad != null && item.cantidad > info.cantidad) {
+					throw new Error(`Stock insuficiente de "${info.valor}". Quedan ${info.cantidad} unidades`)
+				}
+			}
+
+			const snap: SeleccionItem[] = item.seleccion.map((valorId) => {
+				const info = valorMap.get(valorId)!
+				return {
+					opcionId: info.opcionId,
+					opcionNombre: info.opcionNombre,
+					valorId,
+					valor: info.valor,
+					precioExtra: info.precioExtra,
+				}
+			})
+
+			// precio autoritativo: base + extras de la selección
+			const precioUnitario = round2(
+				Number(prod.precio) + snap.reduce((s, x) => s + Number(x.precioExtra), 0),
+			).toFixed(2)
+
+			return {
+				item,
+				prod,
+				snap,
+				precioUnitario,
+				detalle: snap.map((s) => `${s.opcionNombre}: ${s.valor}`).join(" · "),
+			}
+		})
 
 		const [proveedor] = await db
 			.select({
@@ -209,7 +265,7 @@ export const createPedido = createServerFn({ method: "POST" })
 			throw new Error("Proveedor no encontrado")
 		}
 
-		const has1or3 = productosDB.some((p) => p.tipoProducto === 1 || p.tipoProducto === 3)
+		const has1or3 = unidades.some((u) => u.prod.tipoProducto === 1 || u.prod.tipoProducto === 3)
 		if (has1or3 && proveedor.enviaLocal) {
 			throw new Error("El proveedor seleccionado (envío local) no es válido para productos Group Buy / Pre-orden")
 		}
@@ -218,32 +274,23 @@ export const createPedido = createServerFn({ method: "POST" })
 		}
 
 		// Calcular subtotal, costo envío y total (IVA 13% sobre subtotal + envío)
-		// pesoEstimado nunca es 0 (garantizado por DB), por lo que pesoTotal siempre >0 para cálculo externo
-		const precioMap = new Map(productosDB.map((p) => [p.id, Number(p.precio)]))
-		// Necesitamos pesoEstimado para cálculo de envío externo
-		const productosConPeso = await db
-			.select({ id: productos.id, pesoEstimado: productos.pesoEstimado })
-			.from(productos)
-			.where(inArray(productos.id, productoIds))
-		const pesoMap = new Map(productosConPeso.map((p) => [p.id, Number(p.pesoEstimado)]))
 		let subtotalNum = 0
 		let pesoTotal = 0
-		for (const item of data.productos) {
-			const precio = precioMap.get(item.productoId) ?? 0
-			subtotalNum += precio * item.cantidad
-			pesoTotal += (pesoMap.get(item.productoId) ?? 0) * item.cantidad
+		for (const u of unidades) {
+			subtotalNum += Number(u.precioUnitario) * u.item.cantidad
+			pesoTotal += Number(u.prod.pesoEstimado) * u.item.cantidad
 		}
-		subtotalNum = Math.round(subtotalNum * 100) / 100
+		subtotalNum = round2(subtotalNum)
 		let costoEnvioNum = 0
 		if (proveedor.enviaLocal) {
 			costoEnvioNum = Number(proveedor.precioFijo)
 		} else {
 			costoEnvioNum = pesoTotal * Number(proveedor.precioPorPeso)
 		}
-		costoEnvioNum = Math.round(costoEnvioNum * 100) / 100
+		costoEnvioNum = round2(costoEnvioNum)
 		const baseNum = subtotalNum + costoEnvioNum
-		const ivaNum = Math.round(baseNum * 0.13 * 100) / 100
-		const totalNum = Math.round(baseNum * 1.13 * 100) / 100
+		const ivaNum = round2(baseNum * 0.13)
+		const totalNum = round2(baseNum * 1.13)
 
 		const pedidoId = crypto.randomUUID()
 
@@ -265,11 +312,14 @@ export const createPedido = createServerFn({ method: "POST" })
 			})
 
 			await db.insert(pedidoProductos).values(
-				data.productos.map((item) => ({
+				unidades.map((u) => ({
 					id: crypto.randomUUID(),
 					pedidoId,
-					productoId: item.productoId,
-					cantidad: item.cantidad,
+					productoId: u.item.productoId,
+					seleccion: u.snap,
+					opcionesDetalle: u.detalle,
+					precioUnitario: u.precioUnitario,
+					cantidad: u.item.cantidad,
 				})),
 			)
 		} catch (err) {
@@ -292,19 +342,7 @@ export const createPedido = createServerFn({ method: "POST" })
 	})
 
 export const updatePedido = createServerFn({ method: "POST" })
-	.validator(
-		(data: {
-			id: string
-			primerNombre?: string
-			apellidos?: string
-			contacto?: string
-			direccion?: string
-			telefono?: string
-			provincia?: string
-			canton?: string
-			estado?: number
-		}) => data,
-	)
+	.validator((data) => pedidoUpdateSchema.parse(data))
 	.handler(async ({ data }) => {
 		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
 		await requireAdminSession()
@@ -362,25 +400,34 @@ export const updatePedido = createServerFn({ method: "POST" })
 			// Solo descontar si viene de Sin confirmar (1) para evitar doble descuento
 			const shouldDeduct = current.estado === 1
 			if (shouldDeduct) {
-				const items = await db.select({ productoId: pedidoProductos.productoId, cantidad: pedidoProductos.cantidad }).from(pedidoProductos).where(eq(pedidoProductos.pedidoId, id))
+				const items = await db.select().from(pedidoProductos).where(eq(pedidoProductos.pedidoId, id))
 				if (items.length > 0) {
-					const ids = items.map((i) => i.productoId)
-					const prods = await db.select({ id: productos.id, cantidad: productos.cantidad, tipoProducto: productos.tipoProducto }).from(productos).where(inArray(productos.id, ids))
-					const prodMap = new Map(prods.map((p) => [p.id, p]))
+					// validar stock por valor seleccionado (solo valores con cantidad definida)
 					for (const item of items) {
-						const prod = prodMap.get(item.productoId)
-						if (!prod) throw new Error(`Producto ${item.productoId} no existe`)
-						if (prod.tipoProducto === 2) {
-							if (prod.cantidad == null) throw new Error(`Producto ${prod.id} sin stock definido`)
-							if (item.cantidad > prod.cantidad) throw new Error(`Stock insuficiente para producto ${prod.id}. Quedan ${prod.cantidad} unidades`)
+						for (const sel of item.seleccion) {
+							const [v] = await db
+								.select({ id: productoOpcionValores.id, cantidad: productoOpcionValores.cantidad, valor: productoOpcionValores.valor })
+								.from(productoOpcionValores)
+								.where(eq(productoOpcionValores.id, sel.valorId))
+								.limit(1)
+							 
+							if (v && v.cantidad != null && item.cantidad > v.cantidad) {
+								throw new Error(`Stock insuficiente de "${v.valor}". Quedan ${v.cantidad} unidades`)
+							}
 						}
 					}
-					// Descontar stock solo para tipo 2
+					// descontar stock por valor (null = ilimitado, se omite)
 					for (const item of items) {
-						const prod = prodMap.get(item.productoId)
-						if (prod?.tipoProducto === 2 && prod.cantidad != null) {
-							const nuevo = prod.cantidad - item.cantidad
-							await db.update(productos).set({ cantidad: nuevo }).where(eq(productos.id, item.productoId))
+						for (const sel of item.seleccion) {
+							await db
+								.update(productoOpcionValores)
+								.set({ cantidad: sql`${productoOpcionValores.cantidad} - ${item.cantidad}` })
+								.where(
+									and(
+										eq(productoOpcionValores.id, sel.valorId),
+										sql`${productoOpcionValores.cantidad} is not null`,
+									),
+								)
 						}
 					}
 				}

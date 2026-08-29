@@ -1,12 +1,15 @@
 import type { PedidoEstado } from "#/constants/pedido-estados"
+import type { SeleccionItem } from "#/server/schema"
 
 export interface PedidoProductoRow {
 	id: string
 	pedidoId: string
 	productoId: number
+	seleccion: SeleccionItem[]
+	opcionesDetalle: string
+	precioUnitario: string
 	cantidad: number
 	nombre: string
-	precio: string
 	descripcion: string
 }
 
@@ -43,7 +46,7 @@ export interface CreatePedidoInput {
 	provincia: string
 	canton: string
 	proveedorId: number
-	productos: { productoId: number; cantidad: number }[]
+	productos: { productoId: number; seleccion: number[]; cantidad: number }[]
 	turnstileToken: string
 }
 

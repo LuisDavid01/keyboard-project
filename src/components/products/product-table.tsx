@@ -10,6 +10,25 @@ interface ProductTableProps {
 	isDeleting: boolean
 }
 
+function rangoPrecio(prod: ProductRow): string {
+	if (prod.precioMin != null && prod.precioMax != null && prod.precioMin !== prod.precioMax) {
+		return `S/. ${Number(prod.precioMin).toFixed(2)} – ${Number(prod.precioMax).toFixed(2)}`
+	}
+	const precio = prod.precioMin ?? prod.precio
+	return `S/. ${Number(precio).toFixed(2)}`
+}
+
+function stockResumen(prod: ProductRow): string {
+	const opciones = prod.opciones ?? []
+	const valores = opciones.flatMap((op) => op.valores)
+	if (prod.tipoProducto === 1 || prod.tipoProducto === 3) return "—"
+	if (prod.tipoProducto === 4) return "0"
+	// Disponible: stock por valor; null = ilimitado
+	if (valores.some((v) => v.cantidad == null)) return "∞"
+	const total = valores.reduce((sum, v) => sum + (v.cantidad ?? 0), 0)
+	return String(total)
+}
+
 export function ProductTable({
 	products,
 	onEdit,
@@ -39,11 +58,14 @@ export function ProductTable({
 						<th className="h-9 px-3 text-left align-middle font-medium text-muted-foreground">
 							Tipo
 						</th>
+						<th className="h-9 px-3 text-center align-middle font-medium text-muted-foreground">
+							Opciones
+						</th>
 						<th className="h-9 px-3 text-right align-middle font-medium text-muted-foreground">
 							Precio
 						</th>
 						<th className="h-9 px-3 text-center align-middle font-medium text-muted-foreground">
-							Cant.
+							Stock
 						</th>
 						<th className="h-9 px-3 text-right align-middle font-medium text-muted-foreground">
 							Acciones
@@ -75,18 +97,19 @@ export function ProductTable({
 							</td>
 							<td className="p-3 align-middle">
 								<span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[0.65rem] font-medium">
-									{PRODUCT_TIPOS[prod.tipoProducto as keyof typeof PRODUCT_TIPOS] ?? prod.tipoProducto}
+									{PRODUCT_TIPOS[prod.tipoProducto as keyof typeof PRODUCT_TIPOS]}
+								</span>
+							</td>
+							<td className="p-3 align-middle text-center">
+								<span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[0.65rem] font-medium">
+									{(prod.opciones ?? []).length}
 								</span>
 							</td>
 							<td className="p-3 align-middle text-right font-medium">
-								S/. {Number(prod.precio).toFixed(2)}
+								{rangoPrecio(prod)}
 							</td>
 							<td className="p-3 align-middle text-center">
-								{prod.tipoProducto === 1 || prod.tipoProducto === 3 ? (
-									<span className="text-muted-foreground">—</span>
-								) : (
-									<span>{prod.cantidad ?? 0}</span>
-								)}
+								{stockResumen(prod)}
 							</td>
 							<td className="p-3 align-middle text-right">
 								<div className="flex justify-end gap-1">

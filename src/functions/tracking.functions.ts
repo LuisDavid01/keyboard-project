@@ -4,9 +4,10 @@ import { pedidos } from "#/server/schema"
 import { eq } from "drizzle-orm"
 import { verifyTrackingToken, createTrackingToken, getTrackingUrl, buildTrackingEmailHtml } from "#/lib/shipping-jwt"
 import { sendEmail } from "#/lib/email"
+import { trackingTokenSchema } from "#/schemas/pedido.schema"
 
 export const getTrackingPedido = createServerFn({ method: "GET" })
-	.validator((data: { token: string }) => data)
+	.validator((data) => trackingTokenSchema.parse(data))
 	.handler(async ({ data }) => {
 		const v = await verifyTrackingToken(data.token)
 		if (!v.valid) {
@@ -26,16 +27,18 @@ export const getTrackingPedido = createServerFn({ method: "GET" })
 			err.code = "TOKEN_INVALID"
 			throw err
 		}
-		// fetch productos for display
+		// fetch productos for display (snapshot de la selección)
 		const { pedidoProductos, productos, proveedoresEnvios } = await import("#/server/schema")
 		const prods = await db
 			.select({
 				id: pedidoProductos.id,
 				pedidoId: pedidoProductos.pedidoId,
 				productoId: pedidoProductos.productoId,
+				seleccion: pedidoProductos.seleccion,
+				opcionesDetalle: pedidoProductos.opcionesDetalle,
+				precioUnitario: pedidoProductos.precioUnitario,
 				cantidad: pedidoProductos.cantidad,
 				nombre: productos.nombre,
-				precio: productos.precio,
 				descripcion: productos.descripcion,
 			})
 			.from(pedidoProductos)
@@ -57,9 +60,8 @@ export const getTrackingPedido = createServerFn({ method: "GET" })
 	})
 
 export const resendTrackingEmail = createServerFn({ method: "POST" })
-	.validator((data: { token: string }) => data)
+	.validator((data) => trackingTokenSchema.parse(data))
 	.handler(async ({ data }) => {
-		if (!data.token?.trim()) throw new Error("Token requerido")
 		const v = await verifyTrackingToken(data.token.trim(), { ignoreExpiration: true })
 		if (!v.valid && !v.payload) {
 			throw new Error("Token inválido — no se puede reenviar")

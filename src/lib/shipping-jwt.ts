@@ -16,7 +16,7 @@ type VerifyResult =
 
 function base64UrlEncode(bytes: Uint8Array): string {
 	let str = ""
-	for (let i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]!)
+	for (const byte of bytes) str += String.fromCharCode(byte)
 	// btoa expects binary string latin1
 	const b64 = btoa(str)
 	return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
@@ -28,7 +28,7 @@ function base64UrlDecodeToString(b64url: string): string {
 	return atob(b64 + pad)
 }
 
-function base64UrlDecodeToBytes(b64url: string): Uint8Array {
+export function base64UrlDecodeToBytes(b64url: string): Uint8Array {
 	const binary = base64UrlDecodeToString(b64url)
 	const bytes = new Uint8Array(binary.length)
 	for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
@@ -61,7 +61,7 @@ function normalizeEmail(email: string) {
 }
 
 export async function createTrackingToken(pedidoId: string, contacto: string): Promise<string> {
-	if (!contacto?.trim() || !EMAIL_RE.test(contacto.trim())) throw new Error("Contacto inválido para token")
+	if (!contacto.trim() || !EMAIL_RE.test(contacto.trim())) throw new Error("Contacto inválido para token")
 	const contactoNorm = normalizeEmail(contacto)
 	const now = Math.floor(Date.now() / 1000)
 	const payload: TrackingPayload = {
@@ -79,7 +79,7 @@ export async function createTrackingToken(pedidoId: string, contacto: string): P
 	return `${data}.${sig}`
 }
 
-export function getTrackingUrl(pedidoId: string, token: string): string {
+export function getTrackingUrl(_pedidoId: string, token: string): string {
 	const base = env.SERVER_URL ?? "http://localhost:3000"
 	return `${base}/tracking?token=${encodeURIComponent(token)}`
 }

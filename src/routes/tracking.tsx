@@ -193,7 +193,7 @@ function TrackingView({ pedido }: { pedido: any }) {
 							<div className="flex flex-col gap-1.5 text-sm">
 								<div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">{formatCrc(pedido.subtotal)}</span></div>
 								<div className="flex justify-between font-semibold text-base"><span>Total</span><span>{formatCrc(pedido.total)}</span></div>
-								<p className="text-xs text-muted-foreground">Incluye envío + IVA 13%. Pago por SINPE Móvil.</p>
+								<p className="text-xs text-muted-foreground">Incluye envío. Pago por SINPE Móvil.</p>
 							</div>
 						</CardContent>
 					</Card>

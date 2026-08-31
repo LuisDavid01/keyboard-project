@@ -64,6 +64,7 @@ export const getProductosDestacados = createServerFn({ method: "GET" })
 				nombre: productos.nombre,
 				descripcion: productos.descripcion,
 				precio: productos.precio,
+				pesoEstimado: productos.pesoEstimado,
 				categoriaNombre: categorias.nombre,
 			})
 			.from(productos)

@@ -88,7 +88,7 @@ export function SinpeSuccessDialog({ open, onOpenChange, pedidoId, total, subtot
 								</div>
 							)}
 							<div className="flex justify-between text-sm font-semibold border-t pt-2 mt-1">
-								<span>Monto a pagar (IVA incluido)</span>
+								<span>Monto a pagar</span>
 								<span>{formatCrc(total)}</span>
 							</div>
 							<Button variant="ghost" size="xs" className="self-end" onClick={copyTotal}>

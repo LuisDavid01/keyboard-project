@@ -17,7 +17,7 @@ function formatCrc(value: number) {
 }
 
 function CartPage() {
-	const { items, subtotal, iva, total, updateQuantity, removeItem } = useCart()
+	const { items, subtotal, total, updateQuantity, removeItem } = useCart()
 	const { data: productos = [] } = useProductos()
 
 	// Sincronizar carrito con stock real por valor seleccionado (solo Disponible tipo 2)
@@ -137,10 +137,6 @@ function CartPage() {
 							<div className="flex justify-between text-sm">
 								<span className="text-muted-foreground">Subtotal</span>
 								<span className="font-medium">{formatCrc(subtotal)}</span>
-							</div>
-							<div className="flex justify-between text-sm">
-								<span className="text-muted-foreground">IVA (13%)</span>
-								<span className="font-medium">{formatCrc(iva)}</span>
 							</div>
 							<Separator />
 							<div className="flex justify-between text-base font-semibold">

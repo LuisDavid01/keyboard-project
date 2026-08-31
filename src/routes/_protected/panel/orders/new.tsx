@@ -182,7 +182,7 @@ function RouteComponent() {
 	}
 
 	const subtotal = orderItems.reduce((acc, item) => acc + item.precioUnitario * item.cantidad, 0)
-	const totalCalc = Math.round(subtotal * 1.13 * 100) / 100
+	const totalCalc = Math.round(subtotal * 100) / 100
 
 	const handleSubmit = () => {
 		if (!primerNombre.trim() || !apellidos.trim()) {
@@ -493,10 +493,6 @@ function RouteComponent() {
 						<div className="flex justify-between">
 							<span className="text-muted-foreground">Subtotal</span>
 							<span className="font-medium">S/. {subtotal.toFixed(2)}</span>
-						</div>
-						<div className="flex justify-between">
-							<span className="text-muted-foreground">IVA 13%</span>
-							<span className="font-medium">S/. {(totalCalc - subtotal).toFixed(2)}</span>
 						</div>
 						<div className="flex justify-between font-semibold border-t pt-2 mt-1">
 							<span>Total</span>

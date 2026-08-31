@@ -17,6 +17,7 @@ export interface CartItem {
 	tipoProducto: number
 	seleccion: CartSelectionItem[]
 	opcionesDetalle: string
+	pesoEstimado: number
 	// límite de stock de la selección: mín(cantidades no-null de los valores); null = ilimitado
 	maxCantidad: number | null
 	quantity: number
@@ -37,7 +38,6 @@ type CartAction =
 interface CartContextValue extends CartState {
 	itemCount: number
 	subtotal: number
-	iva: number
 	total: number
 	addItem: (item: CartItemInput, quantity?: number) => void
 	removeItem: (id: string) => void
@@ -48,7 +48,6 @@ interface CartContextValue extends CartState {
 const CartContext = createContext<CartContextValue | null>(null)
 
 const CART_STORAGE_KEY = 'ckb-cart'
-const IVA_RATE = 0.13
 
 function loadCart(): CartState {
 	if (typeof window === 'undefined') return { items: [] }
@@ -57,12 +56,26 @@ function loadCart(): CartState {
 		if (!raw) return { items: [] }
 		const parsed = JSON.parse(raw) as CartState
 		if (Array.isArray(parsed.items)) {
+			// invalidar carrito viejo sin pesoEstimado (requerido int >=1)
+			const hasInvalid = parsed.items.some(
+				(it: any) =>
+					it.pesoEstimado == null ||
+					!Number.isInteger(Number(it.pesoEstimado)) ||
+					Number(it.pesoEstimado) < 1,
+			)
+			if (hasInvalid) {
+				try {
+					localStorage.removeItem(CART_STORAGE_KEY)
+				} catch {}
+				return { items: [] }
+			}
 			// normalizar campos numéricos si vienen como string
 			const normalized = parsed.items.map((it) => ({
 				...it,
 				productoId: Number(it.productoId),
 				price: Number(it.price),
 				tipoProducto: Number(it.tipoProducto),
+				pesoEstimado: Number((it as any).pesoEstimado),
 				maxCantidad: it.maxCantidad != null ? Number(it.maxCantidad) : null,
 				quantity: Number(it.quantity),
 				seleccion: it.seleccion.map((s) => ({
@@ -195,8 +208,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 		(sum, item) => sum + item.price * item.quantity,
 		0,
 	)
-	const iva = subtotal * IVA_RATE
-	const total = subtotal + iva
+	const total = subtotal
 
 	return (
 		<CartContext.Provider
@@ -204,7 +216,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 				...state,
 				itemCount,
 				subtotal,
-				iva,
 				total,
 				addItem,
 				removeItem,

@@ -4,7 +4,6 @@ import { toast } from "sonner"
 import { useCart } from "#/context/cart-context"
 import { useCreatePedido } from "#/hooks/use-pedidos"
 import { useProveedores } from "#/hooks/use-proveedores"
-import { useProductos } from "#/hooks/use-productos"
 import { PROVINCIAS, CANTONES_BY_PROVINCIA  } from "#/constants/provincias"
 import type {Provincia} from "#/constants/provincias";
 import { SinpeSuccessDialog } from "#/components/checkout/sinpe-success-dialog"
@@ -27,7 +26,6 @@ function CheckoutPage() {
 	const navigate = useNavigate()
 	const { items, subtotal: cartSubtotal, clearCart } = useCart()
 	const { data: proveedores = [] } = useProveedores()
-	const { data: productosDB = [] } = useProductos()
 
 	const [primerNombre, setPrimerNombre] = useState("")
 	const [apellidos, setApellidos] = useState("")
@@ -39,7 +37,7 @@ function CheckoutPage() {
 	const [proveedorId, setProveedorId] = useState<number>(0)
 
 	const [successOpen, setSuccessOpen] = useState(false)
-	const [pedidoResult, setPedidoResult] = useState<{ id: string; subtotal: string; costoEnvio?: string; iva?: string; total: string } | null>(null)
+	const [pedidoResult, setPedidoResult] = useState<{ id: string; subtotal: string; costoEnvio?: string; total: string } | null>(null)
 	const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
 
 	useEffect(() => {
@@ -73,17 +71,10 @@ function CheckoutPage() {
 		}
 	}, [proveedoresFiltrados, proveedorId])
 
-	// Calcular preview de envío y totales (cliente) — usando pesoEstimado del servidor si disponible
+	// Calcular preview de envío y totales (cliente) — puramente desde carrito (pesoEstimado en CartItem), total = subtotal + envío
 	const preview = useMemo(() => {
-		if (items.length === 0) return { subtotal: 0, costoEnvio: 0, iva: 0, total: 0, pesoTotal: 0 }
-		const prodMap = new Map(productosDB.map((p: any) => [String(p.id), p]))
-		let pesoTotal = 0
-		for (const item of items) {
-			const prod = prodMap.get(item.id)
-			// si no hay datos del servidor, asumir pesoEstimado del item si existe, sino 500g fallback
-			const peso = prod?.pesoEstimado != null ? Number(prod.pesoEstimado) : 500
-			pesoTotal += peso * item.quantity
-		}
+		if (items.length === 0) return { subtotal: 0, costoEnvio: 0, total: 0, pesoTotal: 0 }
+		const pesoTotal = items.reduce((s, i) => s + Number(i.pesoEstimado) * i.quantity, 0)
 		const subtotal = cartSubtotal
 		let costoEnvio = 0
 		const prov = proveedores.find((p) => p.id === proveedorId)
@@ -94,11 +85,9 @@ function CheckoutPage() {
 				costoEnvio = pesoTotal * Number(prov.precioPorPeso)
 			}
 		}
-		const base = subtotal + costoEnvio
-		const iva = Math.round(base * 0.13 * 100) / 100
-		const total = Math.round(base * 1.13 * 100) / 100
-		return { subtotal, costoEnvio, iva, total, pesoTotal }
-	}, [items, cartSubtotal, proveedorId, proveedores, productosDB])
+		const total = Math.round((subtotal + costoEnvio) * 100) / 100
+		return { subtotal, costoEnvio, total, pesoTotal }
+	}, [items, cartSubtotal, proveedorId, proveedores])
 
 	const handleTurnstileVerify = useCallback((t: string) => setTurnstileToken(t), [])
 	const handleTurnstileExpire = useCallback(() => setTurnstileToken(null), [])
@@ -336,16 +325,12 @@ function CheckoutPage() {
 								<span className="text-muted-foreground">Envío {preview.pesoTotal ? `(${preview.pesoTotal}g)` : ""}</span>
 								<span className="font-medium">{proveedorId ? formatCrc(preview.costoEnvio) : <span className="text-muted-foreground">—</span>}</span>
 							</div>
-							<div className="flex justify-between text-sm">
-								<span className="text-muted-foreground">IVA (13%)</span>
-								<span className="font-medium">{proveedorId ? formatCrc(preview.iva) : <span className="text-muted-foreground">—</span>}</span>
-							</div>
 							<Separator />
 							<div className="flex justify-between text-base font-semibold">
 								<span>Total a pagar (SINPE)</span>
 								<span>{proveedorId ? formatCrc(preview.total) : formatCrc(preview.subtotal)}</span>
 							</div>
-							<p className="text-xs text-muted-foreground">El total incluye envío + IVA. Solo SINPE Móvil por el momento.</p>
+							<p className="text-xs text-muted-foreground">El total incluye envío. Solo SINPE Móvil por el momento.</p>
 							<div className="flex justify-center py-2">
 								<Turnstile
 									siteKey={import.meta.env.VITE_TURNSTILE_KEY as string}

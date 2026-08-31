@@ -273,7 +273,7 @@ export const createPedido = createServerFn({ method: "POST" })
 			throw new Error("Solo proveedores con envío local son válidos para productos disponibles")
 		}
 
-		// Calcular subtotal, costo envío y total (IVA 13% sobre subtotal + envío)
+		// Calcular subtotal, costo envío y total (sin IVA: total = subtotal + envío)
 		let subtotalNum = 0
 		let pesoTotal = 0
 		for (const u of unidades) {
@@ -288,9 +288,7 @@ export const createPedido = createServerFn({ method: "POST" })
 			costoEnvioNum = pesoTotal * Number(proveedor.precioPorPeso)
 		}
 		costoEnvioNum = round2(costoEnvioNum)
-		const baseNum = subtotalNum + costoEnvioNum
-		const ivaNum = round2(baseNum * 0.13)
-		const totalNum = round2(baseNum * 1.13)
+		const totalNum = round2(subtotalNum + costoEnvioNum)
 
 		const pedidoId = crypto.randomUUID()
 
@@ -336,7 +334,6 @@ export const createPedido = createServerFn({ method: "POST" })
 			id: pedidoId,
 			subtotal: String(subtotalNum.toFixed(2)),
 			costoEnvio: String(costoEnvioNum.toFixed(2)),
-			iva: String(ivaNum.toFixed(2)),
 			total: String(totalNum.toFixed(2)),
 		}
 	})

@@ -98,7 +98,6 @@ function RouteComponent() {
 
 	const subtotal = Number(pedido.subtotal)
 	const total = Number(pedido.total)
-	const iva = total - subtotal
 
 	return (
 		<div className="flex flex-1 flex-col gap-6 p-4 pt-0">
@@ -233,10 +232,6 @@ function RouteComponent() {
 					<div className="flex justify-between">
 						<span className="text-muted-foreground">Subtotal</span>
 						<span className="font-medium">S/. {subtotal.toFixed(2)}</span>
-					</div>
-					<div className="flex justify-between">
-						<span className="text-muted-foreground">IVA 13%</span>
-						<span className="font-medium">S/. {iva.toFixed(2)}</span>
 					</div>
 					<div className="flex justify-between font-semibold border-t pt-2 mt-1">
 						<span>Total</span>

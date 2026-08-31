@@ -159,6 +159,7 @@ function ProductDetailPage() {
 				tipoProducto: product.tipoProducto,
 				seleccion: seleccionItems,
 				opcionesDetalle: detalleSeleccion,
+				pesoEstimado: Number(product.pesoEstimado),
 				maxCantidad: isDisponible ? maxCantidad : null,
 			},
 			quantity,

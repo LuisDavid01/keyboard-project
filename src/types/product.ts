@@ -41,6 +41,7 @@ export interface ProductRow {
 	destacado: boolean
 	categoria: number
 	precio: string
+	pesoEstimado: number
 	tipoProducto: ProductoTipoId | number
 	createdAt: Date
 	updatedAt: Date
@@ -72,6 +73,7 @@ export interface CreateProductInput {
 	destacado: boolean
 	categoria: number
 	precio: string
+	pesoEstimado: number
 	tipoProducto: ProductoTipoId
 	imagenes: { id?: number; imagen: string }[]
 	opciones: CreateProductoOpcionInput[]
@@ -84,6 +86,7 @@ export interface UpdateProductInput {
 	destacado?: boolean
 	categoria?: number
 	precio?: string
+	pesoEstimado?: number
 	tipoProducto?: ProductoTipoId
 	imagenes?: { id?: number; imagen: string }[]
 	opciones?: CreateProductoOpcionInput[]

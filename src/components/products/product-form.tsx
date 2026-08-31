@@ -178,6 +178,7 @@ export function ProductForm({
 			destacado: initialData?.destacado ?? false,
 			categoria: initialData?.categoria ?? 0,
 			precio: initialData?.precio ?? "",
+			pesoEstimado: String(initialData?.pesoEstimado ?? 1),
 			tipoProducto: initialData?.tipoProducto ?? 1,
 		},
 		onSubmit: async ({ value }) => {
@@ -249,6 +250,7 @@ export function ProductForm({
 				destacado: value.destacado,
 				categoria: value.categoria,
 				precio: String(value.precio),
+				pesoEstimado: Number(value.pesoEstimado),
 				tipoProducto: value.tipoProducto as ProductoTipoId,
 				imagenes: imagenesFinales,
 				opciones: opciones.map((op, i) => ({
@@ -423,6 +425,41 @@ export function ProductForm({
 						/>
 						<p className="text-xs text-muted-foreground">
 							Precio base. El precio final = base + extras de los valores elegidos por el cliente.
+						</p>
+						{field.state.meta.errors.map((error) => (
+							<p key={error} className="text-xs text-destructive">
+								{error}
+							</p>
+						))}
+					</div>
+				)}
+			</form.Field>
+
+			<form.Field
+				name="pesoEstimado"
+				validators={{
+					onChange: ({ value }) => {
+						if (!value.trim()) return "El peso es requerido"
+						if (!Number.isInteger(Number(value)) || Number(value) < 1) return "Peso debe ser entero >=1"
+						return undefined
+					},
+				}}
+			>
+				{(field) => (
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={field.name}>Peso estimado (g) *</Label>
+						<Input
+							id={field.name}
+							type="number"
+							step="1"
+							min="1"
+							value={field.state.value}
+							onChange={(e) => field.handleChange(e.target.value)}
+							onBlur={field.handleBlur}
+							placeholder="1"
+						/>
+						<p className="text-xs text-muted-foreground">
+							Usado para calcular envío externo (g × precio por peso del proveedor).
 						</p>
 						{field.state.meta.errors.map((error) => (
 							<p key={error} className="text-xs text-destructive">

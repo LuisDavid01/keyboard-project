@@ -11,7 +11,7 @@ function RouteComponent() {
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_380px]">
 			<div className="flex flex-col gap-6">
 				<p className="">
-					Politicas claras para articulos en stock, pre ordenes, group buys, envíos y reembolsos. Creemos en transparencia acerca de lo que debes esperar de nosotros.
+					Politicas claras para articulos en stock, preordenes, group buys, envíos y reembolsos. Creemos en transparencia acerca de lo que debes esperar de nosotros.
 
 				</p>
 
@@ -21,8 +21,8 @@ function RouteComponent() {
 							<div className="flex flex-col gap-1.5">
 								<label className="text-xl font-medium">Lo que deberias saber</label>
 								<ul className="list-disc list-inside text-sm">
-									<li>Los envíos en stock y pre ordenes son rembolsables (hasta el tiempo limite de la pre orden)</li>
-									<li>Pre ordenes y group buys toman tiempo para ser enviados</li>
+									<li>Los envíos en stock y preordenes son reembolsables (hasta el tiempo limite de la preorden)</li>
+									<li>preordenes y group buys toman tiempo para ser enviados</li>
 									<li>Los group buys son hechos usando tu dinero, no son elegibles para un reembolso</li>
 								</ul>
 							</div>
@@ -46,8 +46,8 @@ function RouteComponent() {
 							Unicamente es aplicable el reembolso en los siguientes casos:
 						</p>
 						<ul className="list-disc list-inside text-sm">
-							<li>Si es una pre orden, sera aplicable al terminar la fecha limite de la pre orden</li>
-							<li>Es un articulo comprado en stock qque presenta defectos durante envio nacional</li>
+							<li>Si es una preorden, sera aplicable al terminar la fecha limite de la preorden</li>
+							<li>Es un articulo comprado en stock que presenta defectos durante envio nacional</li>
 							<li>Si el group buy fue cancelado por cualquier motivo</li>
 						</ul>
 
@@ -56,14 +56,14 @@ function RouteComponent() {
 
 				<Card>
 					<CardContent>
-						<h2 className="text-sm font-semibold">Compras por medio de Group buys</h2>
+						<h2 className="text-sm font-semibold">Compras por medio de group buys</h2>
 						<p className='text-sm font-semibold'>
-							Las compras por medio de group buys no aplican a la politica de reembolsos ya que cada compra es un pedido personalizado usando tu dinero para financiar la orden del group buy, ten cuidado antes de comprar ya que las comprar de group buys son finales. Aun asi estamos dispuestos a ayudarte en los siguientes casos:
+							Las compras por medio de group buys no aplican a la politica de reembolsos ya que cada compra es un pedido personalizado usando tu dinero para financiar la orden del group buy, ten cuidado antes de comprar ya que las compras de group buys son finales. Aun asi estamos dispuestos a ayudarte en los siguientes casos:
 						</p>
 
 						<ul className="list-disc list-inside text-sm">
 							<li>Artículos rotos o defectuosos durante envío internacional</li>
-							<li>Producto con defectuosos</li>
+							<li>Productos defectuosos</li>
 							<li>Envios erróneos</li>
 							<li>Artículos faltantes</li>
 							<li>PCBs no funcionales o electronicos</li>
@@ -77,8 +77,8 @@ function RouteComponent() {
 					<CardContent>
 						<h2 className="text-sm font-semibold">Envio y entrega</h2>
 						<p className='text-sm'>
-							El envío de productos tiene dos modalidades, todos los productos en stock tienen precio fijo y se entregan por medio de Correos Costa Rica, los pre ordenes y group buys toman mas tiempo ya que son envios internacionales
-							hacia nuestros clientes que dependen del proveedor de envío. Los group buys toman significativamente mas tiempo que los pre ordenes ya que su proceso de manufactura empieza luego que el periodo del group buy termine.
+							El envío de productos tiene dos modalidades, todos los productos en stock tienen precio fijo y se entregan por medio de Correos Costa Rica, los preordenes y group buys toman mas tiempo ya que son envios internacionales
+							hacia nuestros clientes que dependen del proveedor de envío. Los group buys toman significativamente mas tiempo que los preordenes ya que su proceso de manufactura empieza luego que el periodo del group buy termine.
 							Todos nuestros productos que son enviados tienen garantia del 100% del valor del producto, esto te protege en caso de que tu producto sufra defectos durante el envío.
 						</p>
 					</CardContent>
@@ -96,7 +96,7 @@ function RouteComponent() {
 				</Card>
 
 				<p className='text-sm'>
-					Si usas The Keyboard Vault para comprar productos de otras tiendas, debes seguir las polticas de privacidad de esa tienda.
+					Si usas The Keyboard Vault para comprar productos de otras tiendas, debes seguir las políticas de privacidad de esa tienda.
 					Nos reservamos el derecho de mantener al dia estos terminos de servicio en cualquier momento y actualizarlos según sea necesario en esta pagina.
 					Creemos firmemente en la resolución de problemas y la transparencia con los clientes, por lo tanto si tienes alguna duda o problema con nuestra plataforma, no dudes en contactarnos.
 				</p>

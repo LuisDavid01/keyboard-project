@@ -11,24 +11,24 @@ function RouteComponent() {
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_380px]">
 			<div className="flex flex-col gap-6">
 				<p className="">
-					Yo creo en principios de transparencia acerca de como manejamos tus datos, yo recopilo casi nada y me comprometo a compartir mucho menos.
+					Creemos en principios de transparencia acerca de como manejamos tus datos, recopilamos casi nada y nos comprometemos a compartir mucho menos.
 				</p>
 
 				<Card>
 					<CardContent>
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 							<div className="flex flex-col gap-1.5">
-								<label className="text-xl font-medium">Infromación que recopilamos</label>
+								<label className="text-xl font-medium">Información que recopilamos</label>
 								<ul className="list-disc list-inside text-sm">
 									<li>Dirección de correo electrónico</li>
 									<li>Productos comprados dentro de la tienda</li>
 									<li>Teléfono celular (Solo para contacto de envío)</li>
 									<li>Dirección de envío (Unicamente para logistica)</li>
-									<li>Productos guardos en el carrito</li>
+									<li>Productos guardados en el carrito</li>
 								</ul>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<label className="text-xl font-medium">Infromación que no recopilamos</label>
+								<label className="text-xl font-medium">Información que no recopilamos</label>
 								<ul className="list-disc list-inside text-sm">
 									<li>Analiticas, datos de navegación</li>
 									<li>No correos comerciales</li>
@@ -95,7 +95,7 @@ function RouteComponent() {
 						<CardContent>
 							<h2 className="text-sm font-semibold">Inteligencia artificial y web crawlers</h2>
 							<p className='text-sm'>
-							Nosotros activamente bloqueamos las herramientas de inteligencia artificial y web crawlers. con directivas robots.txt para prevenir la recopilación de datos de forma automatizada por empresas de intelifencia artificial.
+							Nosotros activamente bloqueamos las herramientas de inteligencia artificial y web crawlers, con directivas robots.txt para prevenir la recopilación de datos de forma automatizada por empresas de inteligencia artificial.
 								No usamos cualquier tipo de característica de inteligencia artificial en nuestra plataforma, tampoco entrenamos modelos de IA con datos de usuarios.
 							</p>
 						</CardContent>

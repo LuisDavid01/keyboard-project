@@ -65,6 +65,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<head>
 				<script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
 				<HeadContent />
+				<meta name="description" content="Tienda de teclados mecanicos personalizados en Costa Rica" />
 				<link rel="preconnect" href="https://challenges.cloudflare.com" />
 				<script
 					src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"

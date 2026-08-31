@@ -128,3 +128,5 @@ Disallow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://thekeyboardvault.com/sitemap.xml

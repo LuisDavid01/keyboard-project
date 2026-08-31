@@ -3,9 +3,7 @@ import { Resend } from 'resend'
 
 const resend = new Resend(env.RESEND_API_KEY)
 
-// Usa onboarding@resend.dev para pruebas sin dominio verificado.
-// Cuando tengas dominio verificado en Resend, cambia a ej: 'The Keyboard Vault <pedidos@tudominio.com>'
-const FROM = 'The Keyboard Vault <onboarding@resend.dev>'
+const FROM = 'The Keyboard Vault <noreply@tracking.thekeyboardvault.com>'
 
 export async function sendEmail(to: string, subject: string, html: string, textFallback?: string) {
 	try {

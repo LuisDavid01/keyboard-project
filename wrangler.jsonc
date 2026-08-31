@@ -17,8 +17,20 @@
 	},
 	"upload_source_maps": true,
 	"vars": {
-		"VITE_TURNSTILE_KEY": "0x4AAAAAAEfWOoZoMIZmaYZ0"
-	}
+		"VITE_TURNSTILE_KEY": "0x4AAAAAAEfWOoZoMIZmaYZ0",
+		"SERVER_URL": "https://thekeyboardvault.com"
+	},
+	"routes": [
+		{
+			"pattern": "thekeyboardvault.com",
+			"zone_name": "thekeyboardvault.com",
+			"custom_domain": true,
+			"enabled": true,
+			"previews_enabled": false
+		}
+	],
+	"workers_dev": true,
+	"preview_urls": true
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

@@ -223,9 +223,10 @@ export const updateProducto = createServerFn({ method: "POST" })
 			const linksValidos = imagenes.filter((img) => img.imagen.trim() !== "")
 
 			const existentes = await db
-				.select({ id: imgProductos.id })
+				.select({ id: imgProductos.id, imagen: imgProductos.imagen })
 				.from(imgProductos)
 				.where(eq(imgProductos.productoId, id))
+
 			const idsExistentes = existentes.map((e) => e.id)
 
 			const idsAMantener = linksValidos
@@ -239,6 +240,17 @@ export const updateProducto = createServerFn({ method: "POST" })
 				await db
 					.delete(imgProductos)
 					.where(inArray(imgProductos.id, idsAEliminar))
+
+				// borrar objetos R2 de las imágenes eliminadas (ignora URLs externas)
+				const { deleteR2ImageByUrl } = await import("#/server/r2.server")
+				await Promise.all(
+					idsAEliminar.map((eid) => {
+						const eliminada = existentes.find((e) => e.id === eid)
+						return eliminada
+							? deleteR2ImageByUrl(eliminada.imagen)
+							: Promise.resolve()
+					}),
+				)
 			}
 
 			const aActualizar = linksValidos.filter((img) => img.id !== undefined)
@@ -273,6 +285,16 @@ export const deleteProducto = createServerFn({ method: "POST" })
 	.handler(async ({ data }) => {
 		const { requireAdminSession } = await import("#/lib/auth-helpers.server")
 		await requireAdminSession()
+
+		// borrar objetos R2 de las imágenes del producto antes de la cascada (ignora URLs externas)
+		const imagenes = await db
+			.select({ imagen: imgProductos.imagen })
+			.from(imgProductos)
+			.where(eq(imgProductos.productoId, data.id))
+
+		const { deleteR2ImageByUrl } = await import("#/server/r2.server")
+		await Promise.all(imagenes.map((img) => deleteR2ImageByUrl(img.imagen)))
+
 		await db.delete(productos).where(eq(productos.id, data.id))
 		return { success: true }
 	})

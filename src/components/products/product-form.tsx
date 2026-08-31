@@ -1,20 +1,27 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useForm } from "@tanstack/react-form"
+import { toast } from "sonner"
 import { Button } from "#/components/ui/button"
 import { Input } from "#/components/ui/input"
 import { Label } from "#/components/ui/label"
 import { useCategorias } from "#/hooks/use-categorias"
-import { IconPlus, IconTrash } from "@tabler/icons-react"
+import { IconPhoto, IconPlus, IconTrash, IconUpload } from "@tabler/icons-react"
 import { PRODUCT_TIPO_OPTIONS } from "#/constants/product-tipos"
 import type { ProductoTipoId } from "#/constants/product-tipos"
+import { uploadProductImages } from "#/functions/r2.functions"
 import type {
 	ProductRow,
 	CreateProductInput,
 } from "#/types/product"
 
+const MAX_FILE_SIZE = 4 * 1024 * 1024 // 4MB
+const ACCEPTED_MIMES = "image/jpeg,image/png,image/webp,image/avif,image/gif"
+
 interface ImageEntry {
 	id?: number
 	valor: string
+	file?: File
+	preview?: string
 }
 
 interface ValorEntry {
@@ -65,27 +72,52 @@ export function ProductForm({
 			return initialData.imagenes.map((img) => ({
 				id: img.id,
 				valor: img.imagen,
+				preview: img.imagen,
 			}))
 		}
 		return []
 	})
+	const [isUploading, setIsUploading] = useState(false)
+	const [isDragging, setIsDragging] = useState(false)
+	const fileInputRef = useRef<HTMLInputElement>(null)
+
+	// revocar object URLs al desmontar
+	useEffect(() => {
+		return () => {
+			for (const img of imagenes) {
+				if (img.preview && img.file) URL.revokeObjectURL(img.preview)
+			}
+		}
+	}, [])
 
 	const [opciones, setOpciones] = useState<OpcionEntry[]>(() =>
 		mapOpcionesIniciales(initialData),
 	)
 
-	const addImage = () => {
-		setImagenes((prev) => [...prev, { valor: "" }])
+	const addFiles = (files: FileList | File[]) => {
+		const nuevos: ImageEntry[] = []
+		for (const file of Array.from(files)) {
+			if (!file.type.startsWith("image/")) {
+				toast.error(`${file.name}: no es una imagen`)
+				continue
+			}
+			if (file.size > MAX_FILE_SIZE) {
+				toast.error(`${file.name}: excede el límite de 4MB`)
+				continue
+			}
+			nuevos.push({ valor: "", file, preview: URL.createObjectURL(file) })
+		}
+		if (nuevos.length > 0) {
+			setImagenes((prev) => [...prev, ...nuevos])
+		}
 	}
 
 	const removeImage = (index: number) => {
-		setImagenes((prev) => prev.filter((_, i) => i !== index))
-	}
-
-	const updateImage = (index: number, value: string) => {
-		setImagenes((prev) =>
-			prev.map((img, i) => (i === index ? { ...img, valor: value } : img)),
-		)
+		setImagenes((prev) => {
+			const img = prev[index]
+			if (img?.preview && img.file) URL.revokeObjectURL(img.preview)
+			return prev.filter((_, i) => i !== index)
+		})
 	}
 
 	// --- opciones: helpers ---
@@ -183,9 +215,31 @@ export function ProductForm({
 				}
 			}
 
-			const imagenesFiltradas = imagenes
-				.filter((img) => img.valor.trim() !== "")
+			const existentes = imagenes
+				.filter((img) => !img.file && img.valor.trim() !== "")
 				.map((img) => ({ id: img.id, imagen: img.valor.trim() }))
+
+			const nuevas = imagenes.filter((img) => img.file)
+			let urlsNuevas: { imagen: string }[] = []
+
+			if (nuevas.length > 0) {
+				setIsUploading(true)
+				try {
+					const fd = new FormData()
+					for (const img of nuevas) {
+						fd.append("files", img.file!)
+					}
+					const { urls } = await uploadProductImages({ data: fd })
+					urlsNuevas = urls.map((u) => ({ imagen: u }))
+				} catch (err) {
+					toast.error(err instanceof Error ? err.message : "Error al subir imágenes")
+					return
+				} finally {
+					setIsUploading(false)
+				}
+			}
+
+			const imagenesFinales = [...existentes, ...urlsNuevas]
 
 			const esSinStockFisico = value.tipoProducto === 1 || value.tipoProducto === 3
 
@@ -196,7 +250,7 @@ export function ProductForm({
 				categoria: value.categoria,
 				precio: String(value.precio),
 				tipoProducto: value.tipoProducto as ProductoTipoId,
-				imagenes: imagenesFiltradas,
+				imagenes: imagenesFinales,
 				opciones: opciones.map((op, i) => ({
 					nombre: op.nombre.trim(),
 					required: op.required,
@@ -397,37 +451,78 @@ export function ProductForm({
 			<div className="flex flex-col gap-1.5">
 				<Label>Imágenes del producto</Label>
 				<p className="text-xs text-muted-foreground">
-					Links a imágenes. Los campos vacíos se ignoran al guardar.
+					Arrastra imágenes o haz clic para seleccionarlas (máx. 4MB c/u). Se suben al guardar.
 				</p>
-				<div className="flex flex-col gap-2">
+				<div
+					className={`grid grid-cols-3 gap-2 sm:grid-cols-4 ${isDragging ? "rounded-md border-2 border-dashed border-ring bg-muted/40 p-2" : ""}`}
+					onDragOver={(e) => {
+						e.preventDefault()
+						setIsDragging(true)
+					}}
+					onDragLeave={() => setIsDragging(false)}
+					onDrop={(e) => {
+						e.preventDefault()
+						setIsDragging(false)
+						if (e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files)
+					}}
+				>
 					{imagenes.map((img, index) => (
-						<div key={`${img.id ?? 'new'}-${index}`} className="flex gap-2">
-							<Input
-								value={img.valor}
-								onChange={(e) => updateImage(index, e.target.value)}
-								placeholder="https://ejemplo.com/imagen.jpg"
-								className="flex-1"
+						<div
+							key={`${img.id ?? "new"}-${index}`}
+							className="group relative aspect-square overflow-hidden rounded-md border bg-muted/30"
+						>
+							<img
+								src={img.preview ?? img.valor}
+								alt={`Imagen ${index + 1}`}
+								className="h-full w-full object-cover"
 							/>
+							{img.file && (
+								<span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] text-white">
+									nueva
+								</span>
+							)}
 							<Button
 								type="button"
 								variant="destructive"
 								size="icon-xs"
+								className="absolute right-1 top-1"
 								onClick={() => removeImage(index)}
 							>
 								<IconTrash />
 							</Button>
 						</div>
 					))}
+					<button
+						type="button"
+						onClick={() => fileInputRef.current?.click()}
+						className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed text-muted-foreground transition-colors hover:bg-muted/40"
+					>
+						<IconPhoto className="h-5 w-5" />
+						<span className="text-xs">Agregar</span>
+					</button>
 				</div>
+				<input
+					ref={fileInputRef}
+					type="file"
+					multiple
+					accept={ACCEPTED_MIMES}
+					hidden
+					onChange={(e) => {
+						if (e.target.files && e.target.files.length > 0) {
+							addFiles(e.target.files)
+						}
+						e.target.value = ""
+					}}
+				/>
 				<Button
 					type="button"
 					variant="outline"
 					size="sm"
-					onClick={addImage}
+					onClick={() => fileInputRef.current?.click()}
 					className="self-start"
 				>
-					<IconPlus />
-					Agregar imagen
+					<IconUpload />
+					Agregar imágenes
 				</Button>
 			</div>
 
@@ -546,8 +641,14 @@ export function ProductForm({
 				<Button type="button" variant="outline" onClick={onCancel}>
 					Cancelar
 				</Button>
-				<Button type="submit" disabled={isPending}>
-					{isPending ? "Guardando..." : isEditing ? "Actualizar" : "Crear"}
+				<Button type="submit" disabled={isPending || isUploading}>
+					{isUploading
+						? "Subiendo imágenes..."
+						: isPending
+							? "Guardando..."
+							: isEditing
+								? "Actualizar"
+								: "Crear"}
 				</Button>
 			</div>
 		</form>

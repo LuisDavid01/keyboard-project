@@ -275,7 +275,7 @@ function CheckoutPage() {
 									<option value={0}>Seleccionar...</option>
 									{proveedoresFiltrados.map((p) => (
 										<option key={p.id} value={p.id}>
-											{p.nombre} {p.enviaLocal ? "(Local)" : "(Externo)"} - {p.enviaLocal ? `CRC ${Number(p.precioFijo).toFixed(2)}` : `CRC ${Number(p.precioPorPeso).toFixed(2)}/g`}
+											{p.nombre} 
 										</option>
 									))}
 								</select>
@@ -322,7 +322,7 @@ function CheckoutPage() {
 								<span className="font-medium">{formatCrc(preview.subtotal)}</span>
 							</div>
 							<div className="flex justify-between text-sm">
-								<span className="text-muted-foreground">Envío {preview.pesoTotal ? `(${preview.pesoTotal}g)` : ""}</span>
+								<span className="text-muted-foreground">Envío</span>
 								<span className="font-medium">{proveedorId ? formatCrc(preview.costoEnvio) : <span className="text-muted-foreground">—</span>}</span>
 							</div>
 							<Separator />

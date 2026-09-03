@@ -46,21 +46,21 @@ export function SinpeSuccessDialog({ open, onOpenChange, pedidoId, total, subtot
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
 				<DialogHeader className="items-center text-center">
 					<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
 						<IconCheck className="size-6 text-green-600 dark:text-green-400" />
 					</div>
 					<DialogTitle className="text-center text-base">¡Felicidades por tu compra!</DialogTitle>
 					<DialogDescription className="text-center">
-						Tu pedido <span className="font-mono font-medium text-foreground">{pedidoId?.slice(0, 8) ?? "—"}</span> fue creado con estado{" "}
-						<span className="font-medium text-amber-600">Sin confirmar</span>.
+						Tu pedido <span className="font-mono font-medium text-foreground">{pedidoId?.slice(0, 8) ?? "—"}</span> fue creado require{" "}
+						<span className="font-medium text-amber-600">confirmación</span> aun no se ha realizado el pago.
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="flex flex-col gap-4">
-					<div className="rounded-lg border bg-muted/20 p-4 flex flex-col gap-3">
-						<p className="text-sm font-semibold">Instrucciones de pago – Solo SINPE Móvil</p>
+					<div className="rounded-lg   p-4 flex flex-col gap-3">
+						<p className="text-sm font-semibold">Instrucciones SINPE Móvil</p>
 						<p className="text-xs text-muted-foreground">
 							Por el momento <span className="font-medium text-foreground">solo se acepta SINPE Móvil</span>. Realiza la transferencia por el total indicado al siguiente número:
 						</p>
@@ -104,7 +104,6 @@ export function SinpeSuccessDialog({ open, onOpenChange, pedidoId, total, subtot
 								<IconBrandWhatsapp className="size-4" /> Confirmar por WhatsApp
 							</a>
 						</Button>
-						<p className="text-[11px] text-center text-muted-foreground">Se abrirá WhatsApp con un mensaje prellenado. También puedes escribirnos directamente al {SINPE_PHONE}.</p>
 					</div>
 
 					<div className="flex gap-2">
